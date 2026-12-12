@@ -1016,8 +1016,32 @@
         if (isAdminUnlocked) {
           renderAdminDetailedBreakdown();
         }
+        await updateAdminRegistryConnectionBadge(combined.length > 0);
       } catch (err) {
         console.warn('Cloud refresh warning:', err);
+      }
+    }
+
+    async function updateAdminRegistryConnectionBadge(hasCloudData = null) {
+      const badgeEl = document.getElementById('adminRegistryConnectionBadge');
+      if (!badgeEl) return;
+
+      let reachable = Boolean(hasCloudData);
+      if (!reachable) {
+        try {
+          const ext = await fetchExternalRegistry();
+          reachable = Array.isArray(ext) && ext.length > 0;
+        } catch (_err) {
+          reachable = false;
+        }
+      }
+
+      if (reachable) {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 border border-emerald-400/40 text-emerald-200';
+        badgeEl.textContent = '🟢 Umumiy onlayn baza faol (boshqa qurilmalar sinxronlanadi)';
+      } else {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 border border-amber-400/35 text-amber-200';
+        badgeEl.textContent = '🟡 Faqat shu qurilma / test baza (boshqa qurilma uchun haqiqiy Firebase URL kiriting)';
       }
     }
 
@@ -1975,6 +1999,8 @@
           ${participantsHtml}
         </div>
       `;
+
+      updateAdminRegistryConnectionBadge();
     }
 
     async function saveRegistryUrlFromAdmin() {
