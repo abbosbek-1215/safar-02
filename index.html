@@ -859,6 +859,13 @@
     function normalizeRegistryUrl(rawUrl) {
       const cleaned = String(rawUrl || '').trim().replace(/\/+$/, '');
       if (!cleaned) return '';
+
+      // Agar foydalanuvchi Firebase Console havolasini tashlasa, undan bazaning real RTDB URL manzilini ajratib olamiz
+      const consoleMatch = cleaned.match(/console\.firebase\.google\.com\/project\/[^/]+\/database\/([^/]+)/i);
+      if (consoleMatch && consoleMatch[1]) {
+        return `https://${consoleMatch[1]}.firebaseio.com`;
+      }
+
       if (/^https?:\/\//i.test(cleaned)) return cleaned;
       return `https://${cleaned}`;
     }
