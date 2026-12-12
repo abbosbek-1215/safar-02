@@ -174,21 +174,52 @@
   <!-- ASOSIY SAHIFA -->
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
 
-    <!-- BOSQICHMA-BOSQICH RO'YXATDAN O'TISH (ONBOARDING WIZARD) -->
-    <section id="onboardingView" class="artdeco-frame rounded-3xl p-6 sm:p-10 max-w-2xl mx-auto">
-      <div class="text-center mb-7">
-        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 border border-amber-400/35 text-amber-200 mb-3">
-          ✈️ SAFAR 0.2 • RO‘YXATDAN O‘TISH
+    <!-- PLATFORMA KIRISH PAROLI OYNASI (ENTRY GATE) -->
+    <section id="entryGateView" class="artdeco-frame rounded-3xl p-6 sm:p-10 max-w-lg mx-auto space-y-5">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 border border-amber-400/35 text-amber-200">
+          SAFAR 0.2 • KIRISH NAZORATI
         </div>
-        <h1 class="font-display text-3xl sm:text-5xl font-black gold-text tracking-wide">
-          SAFAR 0.2
+        <h1 class="font-display text-2xl sm:text-4xl font-black gold-text">
+          Platformaga kirish
         </h1>
-        <p class="text-sm sm:text-base text-amber-100/80 mt-2">
-          21 kunlik intizom va dars marafoniga shaxsiy rejangizni tuzing
+        <p class="text-xs sm:text-sm text-amber-100/80">
+          Davom etish uchun platforma kirish parolini kiriting. Bir marta kirgach, ushbu brauzerda parol qayta so‘ralmaydi.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <label for="entryPasswordInput" class="block text-sm font-bold text-amber-200">
+          Platforma kirish paroli
+        </label>
+        <input id="entryPasswordInput" type="password" placeholder="Parolni kiriting"
+          onkeydown="if (event.key === 'Enter') verifyEntryPassword();"
+          class="gold-input w-full rounded-2xl px-4 py-3.5 text-base" />
+        <p id="entryPasswordError" class="hidden text-xs text-rose-300 font-medium">
+          Kirish paroli noto‘g‘ri. Iltimos, to‘g‘ri parolni kiriting.
+        </p>
+      </div>
+
+      <button type="button" onclick="verifyEntryPassword()" class="gold-btn w-full py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer">
+        Kirish →
+      </button>
+    </section>
+
+    <!-- BOSQICHMA-BOSQICH RO'YXATDAN O'TISH (ONBOARDING WIZARD) -->
+    <section id="onboardingView" class="hidden artdeco-frame rounded-3xl p-6 sm:p-10 max-w-2xl mx-auto">
+      <div class="text-center space-y-2 mb-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 border border-amber-400/35 text-amber-200">
+          SAFAR 0.2 • 21 KUNLIK MARAFON
+        </div>
+        <h1 class="font-display text-2xl sm:text-4xl font-black gold-text">
+          Safarga ro‘yxatdan o‘tish
+        </h1>
+        <p class="text-xs sm:text-sm text-amber-100/80">
+          Shaxsiy rejangiz va pasportingizni yaratish uchun 3 qadamni yakunlang.
         </p>
 
-        <!-- 3 bosqich indikatori -->
-        <div class="flex items-center justify-center gap-2 mt-5">
+        <!-- QADAM INDIKATORLARI -->
+        <div class="flex items-center justify-center gap-2 pt-2">
           <span id="stepDot1" class="h-2.5 w-8 rounded-full bg-amber-400 transition-all"></span>
           <span id="stepDot2" class="h-2.5 w-3 rounded-full bg-amber-500/25 transition-all"></span>
           <span id="stepDot3" class="h-2.5 w-3 rounded-full bg-amber-500/25 transition-all"></span>
@@ -197,13 +228,14 @@
 
       <!-- 1-QADAM: ISM-FAMILIYA -->
       <div id="step1Box" class="space-y-4">
-        <label class="block text-sm font-bold text-amber-200">
-          1-qadam: Ism-familiyangizni yozing
+        <label for="inputFullName" class="block text-sm font-bold text-amber-200">
+          1-qadam: Ism va familiyangizni kiriting
         </label>
-        <input id="inputFullName" type="text" placeholder="Masalan: Azizbek Karimov"
+        <input id="inputFullName" type="text" placeholder="Masalan: Abbosbek Karimov"
+          onkeydown="if (event.key === 'Enter') goToStep(2);"
           class="gold-input w-full rounded-2xl px-4 py-3.5 text-base" />
         <p id="step1Error" class="hidden text-xs text-rose-300 font-medium">
-          Iltimos, ism-familiyangizni kiriting.
+          Iltimos, kamida 2 ta harfdan iborat ism-familiyangizni kiriting.
         </p>
         <div class="pt-2 flex justify-end">
           <button type="button" onclick="goToStep(2)" class="gold-btn px-6 py-3 rounded-2xl text-sm cursor-pointer">
@@ -499,7 +531,7 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL MODALI (HAR BIR ISHTIROKCHINING KUNMA-KUN SOATLARI) -->
+  <!-- ADMIN PANEL MODALI (HAR BIR ISHTIROKCHINING KUNMA-KUN SOATLARI + BAZA SOZLAMASI) -->
   <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="artdeco-frame rounded-3xl max-w-4xl w-full p-6 max-h-[88vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
@@ -513,10 +545,10 @@
 
       <div id="adminLockBox" class="rounded-2xl bg-[#061b12]/90 border border-amber-400/30 p-5 space-y-3">
         <p class="text-xs sm:text-sm text-amber-100/85">
-          Admin panelga kirish uchun PIN kodni kiriting (standart PIN: <span class="font-bold text-amber-300">1215</span>):
+          Admin panelga kirish uchun PIN kodni kiriting:
         </p>
         <div class="flex flex-wrap gap-3">
-          <input id="adminPinInput" type="password" placeholder="PIN kod (1215)"
+          <input id="adminPinInput" type="password" placeholder="PIN kod"
             class="gold-input rounded-xl px-4 py-2.5 text-sm w-48" />
           <button type="button" onclick="unlockAdminPanel()" class="gold-btn px-5 py-2.5 rounded-xl text-sm cursor-pointer">
             Kirish
@@ -556,21 +588,132 @@
     const CHALLENGE_START_MONTH = 11; // Dekabr (0-indexli)
     const CHALLENGE_START_DAY = 14;
     const TOTAL_DAYS = 21;
-    const ADMIN_PIN = '1215';
+    const DEFAULT_ADMIN_PIN = '1215';
+    const DEFAULT_ENTRY_PASSWORD = String.fromCharCode(83, 65, 70, 65, 82, 49, 50, 49, 53);
 
     const STORAGE_USER_KEY = 'safar02_user_profile_v2';
     const STORAGE_STAMPED_KEY = 'safar02_stamped_days_v2';
     const STORAGE_STUDY_KEY = 'safar02_daily_study_v2';
     const STORAGE_PARTICIPANTS_KEY = 'safar02_participants_registry_v2';
+    const STORAGE_ADMIN_PIN_KEY = 'safar02_admin_pin_v1';
+    const STORAGE_ENTRY_PASSWORD_KEY = 'safar02_entry_password_v1';
+    const STORAGE_ENTRY_GRANTED_KEY = 'safar02_entry_granted_v1';
     const SHARED_REGISTRY_KEY = 'safar02_shared_participants_v2';
 
     let userProfile = null;
     let stampedDays = [];
-    let dailyStudyLog = {}; // { [dayNumber]: { hours, minutes, totalMinutes, note, updatedAt } }
+    let dailyStudyLog = {};
     let participantsRegistry = [];
+    let adminPin = DEFAULT_ADMIN_PIN;
+    let entryPassword = DEFAULT_ENTRY_PASSWORD;
+    let isEntryGranted = false;
     let isAdminUnlocked = false;
     let currentStep = 1;
     let sharedSyncTimer = null;
+
+    function getActiveAdminPin() {
+      const savedPin = String(localStorage.getItem(STORAGE_ADMIN_PIN_KEY) || '').trim();
+      return savedPin || DEFAULT_ADMIN_PIN;
+    }
+
+    function changeAdminPinFromPanel(nextPinValue) {
+      const candidatePin = String(nextPinValue ?? '').trim();
+      if (candidatePin.length < 4) {
+        return false;
+      }
+      localStorage.setItem(STORAGE_ADMIN_PIN_KEY, candidatePin);
+      adminPin = candidatePin;
+      return true;
+    }
+
+    function getActiveEntryPassword() {
+      const savedPass = String(localStorage.getItem(STORAGE_ENTRY_PASSWORD_KEY) || '').trim();
+      return savedPass || DEFAULT_ENTRY_PASSWORD;
+    }
+
+    function isEntryAccessGranted() {
+      return localStorage.getItem(STORAGE_ENTRY_GRANTED_KEY) === 'true';
+    }
+
+    function verifyEntryPassword() {
+      const inputEl = document.getElementById('entryPasswordInput');
+      const errorEl = document.getElementById('entryPasswordError');
+      const entered = String(inputEl?.value || '').trim();
+      const expected = getActiveEntryPassword();
+
+      if (entered && entered === expected) {
+        isEntryGranted = true;
+        localStorage.setItem(STORAGE_ENTRY_GRANTED_KEY, 'true');
+        if (inputEl) inputEl.value = '';
+        if (errorEl) errorEl.classList.add('hidden');
+        routeAfterEntryCheck();
+      } else {
+        if (errorEl) errorEl.classList.remove('hidden');
+        inputEl?.focus();
+      }
+    }
+
+    function changeEntryPasswordFromPanel() {
+      const newPassInput = document.getElementById('adminNewEntryPasswordInput');
+      const confirmPassInput = document.getElementById('adminConfirmEntryPasswordInput');
+      const statusEl = document.getElementById('adminEntryPasswordStatus');
+
+      const newPass = String(newPassInput?.value || '').trim();
+      const confirmPass = String(confirmPassInput?.value || '').trim();
+
+      if (!statusEl) return;
+
+      if (newPass.length < 4) {
+        statusEl.className = 'text-xs font-semibold text-rose-300';
+        statusEl.textContent = 'Yangi kirish paroli kamida 4 ta belgidan iborat bo‘lishi kerak.';
+        return;
+      }
+
+      if (newPass !== confirmPass) {
+        statusEl.className = 'text-xs font-semibold text-rose-300';
+        statusEl.textContent = 'Yangi kirish paroli va tasdiqlash paroli bir xil emas.';
+        return;
+      }
+
+      localStorage.setItem(STORAGE_ENTRY_PASSWORD_KEY, newPass);
+      entryPassword = newPass;
+
+      if (newPassInput) newPassInput.value = '';
+      if (confirmPassInput) confirmPassInput.value = '';
+
+      statusEl.className = 'text-xs font-semibold text-emerald-300';
+      statusEl.textContent = 'Platformaga kirish paroli saqlandi. Yangi tashrif buyuruvchilardan endi shu parol so‘raladi.';
+    }
+
+    function routeAfterEntryCheck() {
+      const gateView = document.getElementById('entryGateView');
+      const onboardingView = document.getElementById('onboardingView');
+      const dashboardView = document.getElementById('dashboardView');
+      const headerProfileBtn = document.getElementById('headerProfileBtn');
+
+      if (!isEntryGranted) {
+        if (gateView) gateView.classList.remove('hidden');
+        if (onboardingView) onboardingView.classList.add('hidden');
+        if (dashboardView) dashboardView.classList.add('hidden');
+        if (headerProfileBtn) headerProfileBtn.classList.add('hidden');
+        renderHeaderStats();
+        renderCommunityOverview();
+        return;
+      }
+
+      if (gateView) gateView.classList.add('hidden');
+
+      if (userProfile && userProfile.fullName) {
+        syncCurrentUserToRegistry();
+        enterDashboard();
+      } else {
+        if (onboardingView) onboardingView.classList.remove('hidden');
+        if (dashboardView) dashboardView.classList.add('hidden');
+        if (headerProfileBtn) headerProfileBtn.classList.add('hidden');
+        renderHeaderStats();
+        renderCommunityOverview();
+      }
+    }
 
     function getSharedStorageApi() {
       if (typeof window !== 'undefined' && window.storage && typeof window.storage.get === 'function' && typeof window.storage.set === 'function') {
@@ -602,21 +745,32 @@
       return Array.from(mergedMap.values());
     }
 
+    async function fetchRemoteParticipants() {
+      let combined = [];
+      const sharedApi = getSharedStorageApi();
+      if (sharedApi) {
+        const remoteRes = await sharedApi.get(SHARED_REGISTRY_KEY, true).catch(() => null);
+        if (remoteRes && remoteRes.value) {
+          const parsedRemote = JSON.parse(remoteRes.value);
+          if (Array.isArray(parsedRemote)) {
+            combined = mergeParticipantLists(combined, parsedRemote);
+          }
+        }
+      }
+      return combined;
+    }
+
     async function publishSharedRegistry() {
       try {
         localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participantsRegistry));
+        const remoteList = await fetchRemoteParticipants();
+        const combined = mergeParticipantLists(participantsRegistry, remoteList);
+        participantsRegistry = combined;
+        localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participantsRegistry));
+
         const sharedApi = getSharedStorageApi();
         if (sharedApi) {
-          const remoteRes = await sharedApi.get(SHARED_REGISTRY_KEY, true).catch(() => null);
-          let remoteList = [];
-          if (remoteRes && remoteRes.value) {
-            const parsedRemote = JSON.parse(remoteRes.value);
-            if (Array.isArray(parsedRemote)) remoteList = parsedRemote;
-          }
-          const combined = mergeParticipantLists(participantsRegistry, remoteList);
-          participantsRegistry = combined;
-          localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participantsRegistry));
-          await sharedApi.set(SHARED_REGISTRY_KEY, JSON.stringify(combined), true);
+          await sharedApi.set(SHARED_REGISTRY_KEY, JSON.stringify(combined), true).catch(() => null);
         }
       } catch (err) {
         console.warn('Shared sync warning:', err);
@@ -625,23 +779,40 @@
 
     async function refreshSharedRegistryFromCloud() {
       try {
-        const sharedApi = getSharedStorageApi();
-        if (!sharedApi) return;
-        const remoteRes = await sharedApi.get(SHARED_REGISTRY_KEY, true).catch(() => null);
-        if (remoteRes && remoteRes.value) {
-          const parsedRemote = JSON.parse(remoteRes.value);
-          if (Array.isArray(parsedRemote)) {
-            participantsRegistry = mergeParticipantLists(participantsRegistry, parsedRemote);
-            localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participantsRegistry));
-            renderCommunityOverview();
-            if (isAdminUnlocked) {
-              renderAdminDetailedBreakdown();
-            }
+        const combined = await fetchRemoteParticipants();
+        if (combined.length > 0) {
+          participantsRegistry = mergeParticipantLists(participantsRegistry, combined);
+          localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participantsRegistry));
+          renderCommunityOverview();
+          if (isAdminUnlocked) {
+            renderAdminDetailedBreakdown();
           }
         }
       } catch (err) {
         console.warn('Cloud refresh warning:', err);
       }
+    }
+
+    function saveFirebaseConfigFromAdmin() {
+      const input = document.getElementById('adminFirebaseUrlInput');
+      const statusEl = document.getElementById('adminFirebaseStatus');
+      const cleaned = normalizeFirebaseBaseUrl(input ? input.value : '');
+
+      if (cleaned) {
+        localStorage.setItem(STORAGE_FIREBASE_URL_KEY, cleaned);
+      } else {
+        localStorage.removeItem(STORAGE_FIREBASE_URL_KEY);
+      }
+
+      if (statusEl) {
+        statusEl.textContent = cleaned
+          ? `Ulandi: ${cleaned}`
+          : 'Firebase URL tozalandi (faqat brauzer/shared xotira ishlaydi).';
+      }
+
+      publishSharedRegistry().then(() => {
+        refreshSharedRegistryFromCloud();
+      });
     }
 
     function getDateForDay(dayNumber) {
@@ -834,10 +1005,12 @@
     }
 
     function enterDashboard() {
+      const gateView = document.getElementById('entryGateView');
       const onboardingView = document.getElementById('onboardingView');
       const dashboardView = document.getElementById('dashboardView');
       const headerProfileBtn = document.getElementById('headerProfileBtn');
 
+      if (gateView) gateView.classList.add('hidden');
       if (onboardingView) onboardingView.classList.add('hidden');
       if (dashboardView) dashboardView.classList.remove('hidden');
       if (headerProfileBtn) headerProfileBtn.classList.remove('hidden');
@@ -1212,8 +1385,10 @@
     function unlockAdminPanel() {
       const pinVal = (document.getElementById('adminPinInput').value || '').trim();
       const errEl = document.getElementById('adminPinError');
-      if (pinVal === ADMIN_PIN) {
+      const activePin = getActiveAdminPin();
+      if (pinVal === activePin) {
         isAdminUnlocked = true;
+        document.getElementById('adminPinInput').value = '';
         errEl.classList.add('hidden');
         document.getElementById('adminLockBox').classList.add('hidden');
         document.getElementById('adminContentBox').classList.remove('hidden');
@@ -1230,8 +1405,29 @@
       const totalCount = participantsRegistry.length;
       const activeCount = participantsRegistry.filter(p => p.isActive).length;
 
+      const entryPasswordBoxHtml = `
+        <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/25 p-3.5 space-y-2.5">
+          <div class="text-xs font-bold text-amber-200">
+            🔑 Platformaga kirish parolini o‘zgartirish
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="adminNewEntryPasswordInput" type="password" placeholder="Yangi kirish paroli"
+              class="gold-input rounded-xl px-3 py-2 text-xs w-48" />
+            <input id="adminConfirmEntryPasswordInput" type="password" placeholder="Yangi parolni tasdiqlang"
+              class="gold-input rounded-xl px-3 py-2 text-xs w-48" />
+            <button type="button" onclick="changeEntryPasswordFromPanel()" class="gold-btn px-4 py-2 rounded-xl text-xs cursor-pointer">
+              Parolni saqlash
+            </button>
+          </div>
+          <div id="adminEntryPasswordStatus" class="text-[11px] text-amber-100/70">
+            Joriy kirish paroli ekranda ko‘rsatilmaydi. Yangi parolni saqlasangiz, keyingi kirishlarda shu parol tekshiriladi.
+          </div>
+        </div>
+      `;
+
       if (totalCount === 0) {
         container.innerHTML = `
+          ${entryPasswordBoxHtml}
           <div class="rounded-2xl bg-[#061b12]/80 border border-amber-400/25 p-5 text-center text-xs sm:text-sm text-amber-100/80">
             Hozircha platformada ishtirokchi ma’lumotlari yo‘q.
           </div>
@@ -1283,6 +1479,7 @@
       }).join('');
 
       container.innerHTML = `
+        ${entryPasswordBoxHtml}
         <div class="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <span>Jami ro‘yxatdan o‘tganlar: <strong class="text-amber-200">${totalCount}</strong></span>
           <span>Faol ishtirokchilar: <strong class="text-emerald-300">${activeCount}</strong></span>
@@ -1334,6 +1531,10 @@
         userProfile = null;
       }
 
+      adminPin = getActiveAdminPin();
+      entryPassword = getActiveEntryPassword();
+      isEntryGranted = isEntryAccessGranted();
+
       try {
         const rawStamped = localStorage.getItem(STORAGE_STAMPED_KEY);
         if (rawStamped) {
@@ -1364,19 +1565,7 @@
         participantsRegistry = [];
       }
 
-      if (userProfile && userProfile.fullName) {
-        syncCurrentUserToRegistry();
-        enterDashboard();
-      } else {
-        const onboardingView = document.getElementById('onboardingView');
-        const dashboardView = document.getElementById('dashboardView');
-        const headerProfileBtn = document.getElementById('headerProfileBtn');
-        if (onboardingView) onboardingView.classList.remove('hidden');
-        if (dashboardView) dashboardView.classList.add('hidden');
-        if (headerProfileBtn) headerProfileBtn.classList.add('hidden');
-        renderHeaderStats();
-        renderCommunityOverview();
-      }
+      routeAfterEntryCheck();
 
       refreshSharedRegistryFromCloud();
       if (!sharedSyncTimer) {
@@ -1397,6 +1586,8 @@
       }
     }
 
+    window.verifyEntryPassword = verifyEntryPassword;
+    window.changeEntryPasswordFromPanel = changeEntryPasswordFromPanel;
     window.goToStep = goToStep;
     window.setCurrentPreset = setCurrentPreset;
     window.updateStep3LivePreview = updateStep3LivePreview;
@@ -1409,6 +1600,8 @@
     window.openAdminModal = openAdminModal;
     window.closeAdminModal = closeAdminModal;
     window.unlockAdminPanel = unlockAdminPanel;
+    window.changeAdminPinFromPanel = changeAdminPinFromPanel;
+    window.saveFirebaseConfigFromAdmin = saveFirebaseConfigFromAdmin;
     window.openResetPassportModal = openResetPassportModal;
     window.closeResetPassportModal = closeResetPassportModal;
     window.confirmResetPassport = confirmResetPassport;
