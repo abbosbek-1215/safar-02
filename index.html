@@ -441,7 +441,7 @@
               </span>
             </div>
 
-            <div class="relative pt-4 pb-1">
+            <div class="relative pt-4 pb-1 px-2">
               <div class="h-3 w-full rounded-full bg-emerald-950/90 border border-amber-400/25 overflow-hidden">
                 <div id="flightProgressFill"
                   class="h-full rounded-full transition-all duration-300"
@@ -456,7 +456,7 @@
           </div>
 
           <div id="passportGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
-          <div id="passportLockNotice" class="hidden rounded-xl bg-rose-950/70 border border-rose-400/35 px-3.5 py-2 text-xs font-semibold text-rose-200"></div>
+          <div id="passportLockNotice" class="rounded-xl bg-[#061b12]/80 border border-amber-400/20 px-3.5 py-2 text-xs text-amber-100/75"></div>
         </div>
 
         <!-- O'NG TOMON: KUNDALIK DARS NAZORATI -->
@@ -496,12 +496,12 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <span class="block text-xs text-amber-100/75 mb-1">Soat</span>
+                <span class="block text-xs text-amber-100/75 mb-1">Soat (maks. 18)</span>
                 <input id="todayHoursInput" type="number" min="0" max="18" value="1"
                   class="gold-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
               </div>
               <div>
-                <span class="block text-xs text-amber-100/75 mb-1">Daqiqa</span>
+                <span class="block text-xs text-amber-100/75 mb-1">Daqiqa (0–59)</span>
                 <input id="todayMinutesInput" type="number" min="0" max="59" value="0"
                   class="gold-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
               </div>
@@ -888,7 +888,6 @@
         } else {
           const existing = byNameMap.get(nameKey);
           const merged = mergeTwoParticipantRecords(existing, item);
-          // Agar birortasi joriy qurilmaning ID'siga tegishli bo'lsa, o'sha ID saqlanadi
           if (item.id === currentId) {
             merged.id = item.id;
           }
@@ -951,7 +950,6 @@
       const registry = getParticipantsRegistry();
       registry[record.id] = record;
 
-      // Bir xil ismli eski dublikat ID'larni lokal ro'yxatdan tozalaymiz
       const targetKey = normalizePersonKey(record.fullName);
       Object.keys(registry).forEach((k) => {
         if (k !== record.id && normalizePersonKey(registry[k]?.fullName) === targetKey) {
@@ -961,6 +959,18 @@
 
       saveParticipantsRegistry(registry);
       return record;
+    }
+
+    async function deleteRemoteParticipantById(id) {
+      const baseUrl = getSharedRegistryUrl();
+      if (!baseUrl || !id) return false;
+      try {
+        const endpoint = `${baseUrl}/${REGISTRY_ROOT_PATH}/${encodeURIComponent(id)}.json`;
+        const res = await fetch(endpoint, { method: 'DELETE' });
+        return res.ok;
+      } catch {
+        return false;
+      }
     }
 
     async function pushExternalRegistry(recordOverride = null) {
@@ -994,6 +1004,7 @@
 
         const remoteData = await res.json();
         const combinedRaw = [];
+        const remoteIdsByName = new Map();
 
         const localReg = getParticipantsRegistry();
         Object.entries(localReg).forEach(([key, val]) => {
@@ -1002,7 +1013,15 @@
 
         if (remoteData && typeof remoteData === 'object') {
           Object.entries(remoteData).forEach(([key, val]) => {
-            if (val && typeof val === 'object') combinedRaw.push({ id: val.id || key, ...val });
+            if (val && typeof val === 'object') {
+              const recId = val.id || key;
+              combinedRaw.push({ id: recId, ...val });
+              const nKey = normalizePersonKey(val.fullName);
+              if (nKey) {
+                if (!remoteIdsByName.has(nKey)) remoteIdsByName.set(nKey, []);
+                remoteIdsByName.get(nKey).push(recId);
+              }
+            }
           });
         }
 
@@ -1020,10 +1039,23 @@
             mergedMap[myRecord.id] = myRecord;
             await pushExternalRegistry(myRecord);
           } else {
-            // Agar joriy foydalanuvchida ma'lumotlar bor bo'lsa, bazadagi yozuvni ham dolzarb holatga keltiramiz
             const syncedMine = mergeTwoParticipantRecords(existingMine, myRecord);
             syncedMine.id = existingMine.id;
             mergedMap[syncedMine.id] = syncedMine;
+          }
+        }
+
+        // Bazadagi dublikat ID'larni tozalab, birlashtirilgan yozuvni bazaga saqlaymiz
+        for (const person of dedupedList) {
+          const nKey = normalizePersonKey(person.fullName);
+          const remoteIds = remoteIdsByName.get(nKey) || [];
+          if (remoteIds.length > 1) {
+            await pushExternalRegistry(person);
+            for (const rId of remoteIds) {
+              if (rId !== person.id) {
+                await deleteRemoteParticipantById(rId);
+              }
+            }
           }
         }
 
@@ -1164,6 +1196,12 @@
 
     function resetProfile() {
       localStorage.removeItem(STORAGE_USER_KEY);
+      localStorage.removeItem(STORAGE_STAMPED_KEY);
+      localStorage.removeItem(STORAGE_STUDY_KEY);
+      localStorage.removeItem('safar02_device_id_v1');
+      if (document.getElementById('inputFullName')) {
+        document.getElementById('inputFullName').value = '';
+      }
       document.getElementById('dashboardView').classList.add('hidden');
       document.getElementById('headerProfileBtn').classList.add('hidden');
       document.getElementById('onboardingView').classList.remove('hidden');
@@ -1237,6 +1275,13 @@
       document.getElementById('flightProgressFill').style.width = `${progressPct}%`;
       document.getElementById('flightPlaneMarker').style.left = `${progressPct}%`;
 
+      const lockNoticeEl = document.getElementById('passportLockNotice');
+      if (lockNoticeEl) {
+        lockNoticeEl.textContent = currentDay > 1
+          ? `Bugun marafonning ${currentDay}-kuni. 1-kundan ${currentDay - 1}-kungacha bo‘lgan o‘tgan kunlar yopilgan (🔴).`
+          : `Bugun marafonning 1-kuni. Bugungi dars natijangizni saqlab, pasportga ilk muhrni qo‘ying!`;
+      }
+
       const yesterdayMins = currentDay > 1 && studyMap[String(currentDay - 1)]
         ? Number(studyMap[String(currentDay - 1)].minutes) || 0
         : 0;
@@ -1308,7 +1353,7 @@
               <span class="font-semibold text-emerald-300 ml-1">${formatMinutesToHM(m)}</span>
               ${item.note ? `<div class="text-amber-100/70 mt-0.5">${escapeHtml(item.note)}</div>` : ''}
             </div>
-            <span class="text-[11px] text-amber-200/60 shrink-0">${item.updatedAt || ''}</span>
+            <span class="text-[11px] text-amber-200/60 shrink-0">${d}-kun • ${escapeHtml(item.updatedAt || '')}</span>
           `;
           historyEl.appendChild(div);
         });
@@ -1320,15 +1365,20 @@
 
     async function saveDailyStudyEntry() {
       const currentDay = getCurrentChallengeDayNumber();
-      const h = Math.max(0, Math.min(18, Number(document.getElementById('todayHoursInput').value) || 0));
-      const m = Math.max(0, Math.min(59, Number(document.getElementById('todayMinutesInput').value) || 0));
+      const rawH = Number(document.getElementById('todayHoursInput').value) || 0;
+      const rawM = Number(document.getElementById('todayMinutesInput').value) || 0;
+      const h = Math.max(0, Math.min(18, rawH));
+      const m = Math.max(0, Math.min(59, rawM));
+      document.getElementById('todayHoursInput').value = h;
+      document.getElementById('todayMinutesInput').value = m;
+
       const note = (document.getElementById('todayNoteInput').value || '').trim();
       const totalMinutes = h * 60 + m;
 
       const feedbackEl = document.getElementById('studyFeedbackBox');
       if (totalMinutes <= 0) {
         feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-950/80 border border-rose-400/40 text-rose-200';
-        feedbackEl.textContent = 'Iltimos, kamida 1 daqiqa dars vaqtini kiriting.';
+        feedbackEl.textContent = 'Iltimos, kamida 1 daqiqa dars vaqtini kiriting (maks. 18 soat).';
         feedbackEl.classList.remove('hidden');
         return;
       }
@@ -1512,6 +1562,22 @@
       }
     }
 
+    async function removeParticipantRecord(id, fullName) {
+      if (!id) return;
+      const registry = getParticipantsRegistry();
+      delete registry[id];
+      saveParticipantsRegistry(registry);
+
+      const currentId = getDeviceParticipantId();
+      if (id === currentId) {
+        resetProfile();
+      }
+
+      await deleteRemoteParticipantById(id);
+      renderCommunityOverview();
+      renderAdminDetailedBreakdown();
+    }
+
     function renderAdminDetailedBreakdown() {
       const box = document.getElementById('adminContentBox');
       if (!box) return;
@@ -1549,6 +1615,10 @@
                       Muhrlangan: ${stampedCount}/21 kun • Jami dars: ${formatMinutesShort(totalMins)}
                     </div>
                   </div>
+                  <button type="button" onclick="removeParticipantRecord('${escapeHtml(p.id)}', '${escapeHtml(p.fullName)}')"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/80 hover:bg-rose-700 border border-rose-400/40 text-rose-200 transition cursor-pointer">
+                    🗑️ O‘chirish
+                  </button>
                 </div>
                 <div class="grid grid-cols-3 sm:grid-cols-7 gap-2 text-center">
                   ${dayCells}
