@@ -112,6 +112,13 @@
       transition: all 0.2s ease;
     }
 
+    .passport-stamp.stamped {
+      border-style: solid;
+      background: linear-gradient(145deg, rgba(212, 175, 55, 0.24), rgba(16, 185, 129, 0.16));
+      border-color: #f5d77f;
+      color: #fff3c4;
+    }
+
     .passport-stamp.status-green {
       border-style: solid;
       background: linear-gradient(145deg, rgba(16, 185, 129, 0.34), rgba(6, 95, 70, 0.55));
@@ -131,6 +138,15 @@
       background: linear-gradient(145deg, rgba(225, 29, 72, 0.34), rgba(136, 19, 55, 0.52));
       border-color: #fb7185;
       color: #ffe4e6;
+    }
+
+    @keyframes stampPop {
+      0% { transform: scale(1.18) rotate(-4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .stamp-anim {
+      animation: stampPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
   </style>
 </head>
@@ -198,14 +214,14 @@
           Platforma kirish paroli
         </label>
         <input id="entryPasswordInput" type="password" placeholder="Parolni kiriting"
-          onkeydown="if (event.key === 'Enter') { event.preventDefault(); verifyEntryPassword(); }"
+          onkeydown="if (event.key === 'Enter') verifyEntryPassword();"
           class="gold-input w-full rounded-2xl px-4 py-3.5 text-base" />
         <p id="entryPasswordError" class="hidden text-xs text-rose-300 font-medium">
           Kirish paroli noto‘g‘ri. Iltimos, to‘g‘ri parolni kiriting.
         </p>
       </div>
 
-      <button id="entryGateSubmitBtn" type="button" onclick="verifyEntryPassword()" class="gold-btn w-full py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer">
+      <button type="button" onclick="verifyEntryPassword()" class="gold-btn w-full py-3.5 rounded-2xl text-sm sm:text-base cursor-pointer">
         Kirish →
       </button>
     </section>
@@ -223,6 +239,7 @@
           Shaxsiy rejangiz va pasportingizni yaratish uchun 3 qadamni yakunlang.
         </p>
 
+        <!-- QADAM INDIKATORLARI -->
         <div class="flex items-center justify-center gap-2 pt-2">
           <span id="stepDot1" class="h-2.5 w-8 rounded-full bg-amber-400 transition-all"></span>
           <span id="stepDot2" class="h-2.5 w-3 rounded-full bg-amber-500/25 transition-all"></span>
@@ -230,14 +247,14 @@
         </div>
       </div>
 
-      <!-- 1-QADAM -->
+      <!-- 1-QADAM: ISM-FAMILIYA -->
       <div id="step1Box" class="space-y-4">
         <label for="inputFullName" class="block text-sm font-bold text-amber-200">
           1-qadam: Ism va familiyangizni kiriting
         </label>
         <input id="inputFullName" type="text" placeholder="Ism va familiyangiz"
           oninput="renderCommunityOverview(); if (isAdminUnlocked) renderAdminDetailedBreakdown();"
-          onkeydown="if (event.key === 'Enter') { event.preventDefault(); goToStep(2); }"
+          onkeydown="if (event.key === 'Enter') goToStep(2);"
           class="gold-input w-full rounded-2xl px-4 py-3.5 text-base" />
         <p id="step1Error" class="hidden text-xs text-rose-300 font-medium">
           Iltimos, kamida 2 ta harfdan iborat ism-familiyangizni kiriting.
@@ -249,7 +266,7 @@
         </div>
       </div>
 
-      <!-- 2-QADAM -->
+      <!-- 2-QADAM: HOZIR NECHA SOAT DARS QILADI -->
       <div id="step2Box" class="hidden space-y-4">
         <label class="block text-sm font-bold text-amber-200">
           2-qadam: Hozir kuniga necha soat dars qilasiz?
@@ -284,7 +301,7 @@
         </div>
       </div>
 
-      <!-- 3-QADAM -->
+      <!-- 3-QADAM: 21-KUNLIK MAQSAD VA SEKIN-ASTA O'SISH TRAEKTORIYASI -->
       <div id="step3Box" class="hidden space-y-4">
         <label class="block text-sm font-bold text-amber-200">
           3-qadam: 21-kunga borib kuniga necha soatgacha dars qilish maqsadingiz?
@@ -322,7 +339,7 @@
         </div>
       </div>
 
-      <!-- 4-QADAM -->
+      <!-- 4-QADAM: MUVAFFAQIYATLI RO'YXATDAN O'TISH TASDIQI -->
       <div id="stepSuccessBox" class="hidden text-center space-y-5 py-2">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-3xl">
           🎫
@@ -345,6 +362,7 @@
     <!-- ASOSIY KABINET (DASHBOARD) -->
     <div id="dashboardView" class="hidden space-y-8">
 
+      <!-- YUQORI 3 TA STATISTIKA KARTOCHKASI -->
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="artdeco-frame rounded-2xl p-5 text-center">
           <div id="statStampedDays" class="font-display text-3xl sm:text-4xl font-black gold-text">0</div>
@@ -360,6 +378,7 @@
         </div>
       </section>
 
+      <!-- KECHAGI DARS VAQTIDAN OSHIRISH ESLATMASI -->
       <section class="artdeco-frame rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div class="flex items-center gap-4">
           <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/45 flex items-center justify-center text-3xl shrink-0">
@@ -383,9 +402,10 @@
         </div>
       </section>
 
+      <!-- 2 USTUNLI ASOSIY BO'LIM: CHAPDA PASPORT, O'NGDA KUNDALIK DARS NAZORATI -->
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
-        <!-- CHAP TOMON: PASPORT -->
+        <!-- CHAP TOMON: 21 KUNLIK SAFAR PASPORTI -->
         <div class="artdeco-frame rounded-3xl p-6 sm:p-7 space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -405,6 +425,7 @@
             </button>
           </div>
 
+          <!-- PARVOZ PROGRESS CHIZIG'I (START 1-KUN -> FINISH 21-KUN) -->
           <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/30 p-4 space-y-3">
             <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold">
               <span class="text-amber-200 flex items-center gap-1.5">
@@ -420,7 +441,7 @@
               </span>
             </div>
 
-            <div class="relative pt-4 pb-1 px-2">
+            <div class="relative pt-4 pb-1">
               <div class="h-3 w-full rounded-full bg-emerald-950/90 border border-amber-400/25 overflow-hidden">
                 <div id="flightProgressFill"
                   class="h-full rounded-full transition-all duration-300"
@@ -435,7 +456,7 @@
           </div>
 
           <div id="passportGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
-          <div id="passportLockNotice" class="rounded-xl bg-[#061b12]/80 border border-amber-400/20 px-3.5 py-2 text-xs text-amber-100/75"></div>
+          <div id="passportLockNotice" class="hidden rounded-xl bg-rose-950/70 border border-rose-400/35 px-3.5 py-2 text-xs font-semibold text-rose-200"></div>
         </div>
 
         <!-- O'NG TOMON: KUNDALIK DARS NAZORATI -->
@@ -454,6 +475,7 @@
             </span>
           </div>
 
+          <!-- KECHA NECHA SOAT DARS QILGANLIGI -->
           <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/30 p-4 flex items-center justify-between gap-3">
             <div>
               <div class="text-xs font-bold uppercase tracking-wider text-amber-300/80">
@@ -466,25 +488,20 @@
             <span class="text-2xl">⏮️</span>
           </div>
 
+          <!-- BUGUN NECHA SOAT QILDING? SAVOLI VA KIRITISH -->
           <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/35 p-4 space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label id="studyFormTitleLabel" class="block text-sm sm:text-base font-extrabold text-amber-200">
-                Bugun necha soat qilding?
-              </label>
-              <button id="cancelEditDayBtn" type="button" onclick="cancelEditDay()"
-                class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 cursor-pointer">
-                Tahrirni bekor qilish ✕
-              </button>
-            </div>
+            <label class="block text-sm sm:text-base font-extrabold text-amber-200">
+              Bugun necha soat qilding?
+            </label>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <span class="block text-xs text-amber-100/75 mb-1">Soat (maks. 18)</span>
+                <span class="block text-xs text-amber-100/75 mb-1">Soat</span>
                 <input id="todayHoursInput" type="number" min="0" max="18" value="1"
                   class="gold-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
               </div>
               <div>
-                <span class="block text-xs text-amber-100/75 mb-1">Daqiqa (0–59)</span>
+                <span class="block text-xs text-amber-100/75 mb-1">Daqiqa</span>
                 <input id="todayMinutesInput" type="number" min="0" max="59" value="0"
                   class="gold-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
               </div>
@@ -498,11 +515,12 @@
 
             <div id="studyFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
 
-            <button id="saveDailyStudyBtn" type="button" onclick="saveDailyStudyEntry()" class="gold-btn w-full py-3 rounded-xl text-sm cursor-pointer">
+            <button type="button" onclick="saveDailyStudyEntry()" class="gold-btn w-full py-3 rounded-xl text-sm cursor-pointer">
               Bugungi natijani saqlash ✓
             </button>
           </div>
 
+          <!-- HAR KUNI QANCHA DARS QILGANI (TARIX / RO'YXAT) -->
           <div class="space-y-2.5">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-extrabold text-amber-200">
@@ -518,6 +536,7 @@
         </div>
       </section>
 
+      <!-- TAYMER O'RNIGA QO'YILGAN LOYIHA MAQSADI BO'LIMI -->
       <section class="artdeco-frame rounded-3xl p-6 sm:p-8 space-y-5">
         <div class="flex items-center gap-3">
           <span class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-2xl">
@@ -573,7 +592,7 @@
     </div>
   </main>
 
-  <!-- UMUMIY ISHTIROKCHILAR MODALI -->
+  <!-- UMUMIY ISHTIROKCHILAR VA FAOLLIK MODALI -->
   <div id="communityModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="artdeco-frame rounded-3xl max-w-2xl w-full p-6 max-h-[85vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
@@ -589,7 +608,7 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL MODALI -->
+  <!-- ADMIN PANEL MODALI (HAR BIR ISHTIROKCHINING KUNMA-KUN SOATLARI + BAZA SOZLAMASI) -->
   <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="artdeco-frame rounded-3xl max-w-4xl w-full p-6 max-h-[88vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
@@ -607,7 +626,7 @@
         </p>
         <div class="flex flex-wrap gap-3">
           <input id="adminPinInput" type="password" placeholder="PIN kod"
-            onkeydown="if (event.key === 'Enter') { event.preventDefault(); unlockAdminPanel(); }"
+            onkeydown="if (event.key === 'Enter') unlockAdminPanel();"
             class="gold-input rounded-xl px-4 py-2.5 text-sm w-48" />
           <button type="button" onclick="unlockAdminPanel()" class="gold-btn px-5 py-2.5 rounded-xl text-sm cursor-pointer">
             Kirish
@@ -666,11 +685,6 @@
     let isAdminUnlocked = false;
     let syncTimerId = null;
     let isSyncingNow = false;
-    let editingDayNumber = null;
-
-    function elById(id) {
-      return document.getElementById(id);
-    }
 
     function normalizeRegistryUrl(rawUrl) {
       const val = String(rawUrl || '').trim();
@@ -725,15 +739,14 @@
     }
 
     function verifyEntryPassword() {
-      const inputEl = elById('entryPasswordInput');
-      const errorEl = elById('entryPasswordError');
+      const inputEl = document.getElementById('entryPasswordInput');
+      const errorEl = document.getElementById('entryPasswordError');
       const entered = (inputEl ? inputEl.value : '').trim();
 
       if (entered === getEntryPassword()) {
         localStorage.setItem(STORAGE_ENTRY_GRANTED_KEY, 'true');
         if (errorEl) errorEl.classList.add('hidden');
         routeInitialView();
-        pullExternalRegistry();
       } else {
         if (errorEl) errorEl.classList.remove('hidden');
       }
@@ -875,6 +888,7 @@
         } else {
           const existing = byNameMap.get(nameKey);
           const merged = mergeTwoParticipantRecords(existing, item);
+          // Agar birortasi joriy qurilmaning ID'siga tegishli bo'lsa, o'sha ID saqlanadi
           if (item.id === currentId) {
             merged.id = item.id;
           }
@@ -889,7 +903,7 @@
       const profile = getUserProfile();
       if (profile && profile.id) return profile.id;
 
-      const draftName = (elById('inputFullName')?.value || '').trim();
+      const draftName = (document.getElementById('inputFullName')?.value || '').trim();
       const registry = getParticipantsRegistry();
       if (draftName) {
         const targetKey = normalizePersonKey(draftName);
@@ -912,7 +926,7 @@
 
     function buildCurrentParticipantRecord() {
       const profile = getUserProfile();
-      const draftName = (elById('inputFullName')?.value || '').trim();
+      const draftName = (document.getElementById('inputFullName')?.value || '').trim();
       const fullName = (profile && profile.fullName) || draftName;
       if (!fullName) return null;
 
@@ -937,6 +951,7 @@
       const registry = getParticipantsRegistry();
       registry[record.id] = record;
 
+      // Bir xil ismli eski dublikat ID'larni lokal ro'yxatdan tozalaymiz
       const targetKey = normalizePersonKey(record.fullName);
       Object.keys(registry).forEach((k) => {
         if (k !== record.id && normalizePersonKey(registry[k]?.fullName) === targetKey) {
@@ -946,18 +961,6 @@
 
       saveParticipantsRegistry(registry);
       return record;
-    }
-
-    async function deleteRemoteParticipantById(id) {
-      const baseUrl = getSharedRegistryUrl();
-      if (!baseUrl || !id) return false;
-      try {
-        const endpoint = `${baseUrl}/${REGISTRY_ROOT_PATH}/${encodeURIComponent(id)}.json`;
-        const res = await fetch(endpoint, { method: 'DELETE' });
-        return res.ok;
-      } catch {
-        return false;
-      }
     }
 
     async function pushExternalRegistry(recordOverride = null) {
@@ -991,7 +994,6 @@
 
         const remoteData = await res.json();
         const combinedRaw = [];
-        const remoteIdsByName = new Map();
 
         const localReg = getParticipantsRegistry();
         Object.entries(localReg).forEach(([key, val]) => {
@@ -1000,15 +1002,7 @@
 
         if (remoteData && typeof remoteData === 'object') {
           Object.entries(remoteData).forEach(([key, val]) => {
-            if (val && typeof val === 'object') {
-              const recId = val.id || key;
-              combinedRaw.push({ id: recId, ...val });
-              const nKey = normalizePersonKey(val.fullName);
-              if (nKey) {
-                if (!remoteIdsByName.has(nKey)) remoteIdsByName.set(nKey, []);
-                remoteIdsByName.get(nKey).push(recId);
-              }
-            }
+            if (val && typeof val === 'object') combinedRaw.push({ id: val.id || key, ...val });
           });
         }
 
@@ -1026,22 +1020,10 @@
             mergedMap[myRecord.id] = myRecord;
             await pushExternalRegistry(myRecord);
           } else {
+            // Agar joriy foydalanuvchida ma'lumotlar bor bo'lsa, bazadagi yozuvni ham dolzarb holatga keltiramiz
             const syncedMine = mergeTwoParticipantRecords(existingMine, myRecord);
             syncedMine.id = existingMine.id;
             mergedMap[syncedMine.id] = syncedMine;
-          }
-        }
-
-        for (const person of dedupedList) {
-          const nKey = normalizePersonKey(person.fullName);
-          const remoteIds = remoteIdsByName.get(nKey) || [];
-          if (remoteIds.length > 1) {
-            await pushExternalRegistry(person);
-            for (const rId of remoteIds) {
-              if (rId !== person.id) {
-                await deleteRemoteParticipantById(rId);
-              }
-            }
           }
         }
 
@@ -1057,45 +1039,44 @@
     }
 
     function setCurrentPreset(h, m) {
-      if (elById('inputCurrentHours')) elById('inputCurrentHours').value = h;
-      if (elById('inputCurrentMinutes')) elById('inputCurrentMinutes').value = m;
+      document.getElementById('inputCurrentHours').value = h;
+      document.getElementById('inputCurrentMinutes').value = m;
     }
 
     function goToStep(step) {
-      const err1 = elById('step1Error');
-      const err2 = elById('step2Error');
+      const err1 = document.getElementById('step1Error');
+      const err2 = document.getElementById('step2Error');
 
       if (step > 1) {
-        const name = (elById('inputFullName')?.value || '').trim();
+        const name = (document.getElementById('inputFullName').value || '').trim();
         if (name.length < 2) {
-          if (err1) err1.classList.remove('hidden');
+          err1.classList.remove('hidden');
           return;
         }
-        if (err1) err1.classList.add('hidden');
+        err1.classList.add('hidden');
       }
 
       if (step > 2) {
-        const ch = Math.max(0, Number(elById('inputCurrentHours')?.value) || 0);
-        const cm = Math.max(0, Math.min(59, Number(elById('inputCurrentMinutes')?.value) || 0));
+        const ch = Math.max(0, Number(document.getElementById('inputCurrentHours').value) || 0);
+        const cm = Math.max(0, Math.min(59, Number(document.getElementById('inputCurrentMinutes').value) || 0));
         if (ch * 60 + cm < 15) {
-          if (err2) err2.classList.remove('hidden');
+          err2.classList.remove('hidden');
           return;
         }
-        if (err2) err2.classList.add('hidden');
+        err2.classList.add('hidden');
         updateStep3LivePreview();
       }
 
       currentStep = step;
-      if (elById('step1Box')) elById('step1Box').classList.toggle('hidden', step !== 1);
-      if (elById('step2Box')) elById('step2Box').classList.toggle('hidden', step !== 2);
-      if (elById('step3Box')) elById('step3Box').classList.toggle('hidden', step !== 3);
-      if (elById('stepSuccessBox')) elById('stepSuccessBox').classList.toggle('hidden', step !== 4);
+      document.getElementById('step1Box').classList.toggle('hidden', step !== 1);
+      document.getElementById('step2Box').classList.toggle('hidden', step !== 2);
+      document.getElementById('step3Box').classList.toggle('hidden', step !== 3);
+      document.getElementById('stepSuccessBox').classList.toggle('hidden', step !== 4);
 
-      const d1 = elById('stepDot1');
-      const d2 = elById('stepDot2');
-      const d3 = elById('stepDot3');
+      const d1 = document.getElementById('stepDot1');
+      const d2 = document.getElementById('stepDot2');
+      const d3 = document.getElementById('stepDot3');
       [d1, d2, d3].forEach((dot, idx) => {
-        if (!dot) return;
         const active = step === idx + 1 || (step === 4 && idx === 2);
         dot.className = active
           ? 'h-2.5 w-8 rounded-full bg-amber-400 transition-all'
@@ -1110,45 +1091,41 @@
     }
 
     function updateStep3LivePreview() {
-      const ch = Math.max(0, Number(elById('inputCurrentHours')?.value) || 0);
-      const cm = Math.max(0, Math.min(59, Number(elById('inputCurrentMinutes')?.value) || 0));
-      const th = Math.max(0, Number(elById('inputTargetHours')?.value) || 0);
-      const tm = Math.max(0, Math.min(59, Number(elById('inputTargetMinutes')?.value) || 0));
+      const ch = Math.max(0, Number(document.getElementById('inputCurrentHours').value) || 0);
+      const cm = Math.max(0, Math.min(59, Number(document.getElementById('inputCurrentMinutes').value) || 0));
+      const th = Math.max(0, Number(document.getElementById('inputTargetHours').value) || 0);
+      const tm = Math.max(0, Math.min(59, Number(document.getElementById('inputTargetMinutes').value) || 0));
 
       const curTotal = ch * 60 + cm;
       const tgtTotal = th * 60 + tm;
 
-      if (elById('step3PreviewSummary')) {
-        elById('step3PreviewSummary').textContent =
-          `Boshlang‘ich: ${formatMinutesToHM(curTotal)} → 21-kun maqsadi: ${formatMinutesToHM(tgtTotal)}`;
-      }
+      document.getElementById('step3PreviewSummary').textContent =
+        `Boshlang‘ich: ${formatMinutesToHM(curTotal)} → 21-kun maqsadi: ${formatMinutesToHM(tgtTotal)}`;
 
       const d7 = getPlannedMinutesForDay(curTotal, tgtTotal, 7);
       const d14 = getPlannedMinutesForDay(curTotal, tgtTotal, 14);
       const d21 = getPlannedMinutesForDay(curTotal, tgtTotal, 21);
 
-      if (elById('step3PreviewMilestones')) {
-        elById('step3PreviewMilestones').textContent =
-          `7-kun: ${formatMinutesShort(d7)} • 14-kun: ${formatMinutesShort(d14)} • 21-kun: ${formatMinutesShort(d21)}`;
-      }
+      document.getElementById('step3PreviewMilestones').textContent =
+        `7-kun: ${formatMinutesShort(d7)} • 14-kun: ${formatMinutesShort(d14)} • 21-kun: ${formatMinutesShort(d21)}`;
     }
 
     async function completeRegistration() {
-      const fullName = (elById('inputFullName')?.value || '').trim();
-      const ch = Math.max(0, Number(elById('inputCurrentHours')?.value) || 0);
-      const cm = Math.max(0, Math.min(59, Number(elById('inputCurrentMinutes')?.value) || 0));
-      const th = Math.max(0, Number(elById('inputTargetHours')?.value) || 0);
-      const tm = Math.max(0, Math.min(59, Number(elById('inputTargetMinutes')?.value) || 0));
+      const fullName = (document.getElementById('inputFullName').value || '').trim();
+      const ch = Math.max(0, Number(document.getElementById('inputCurrentHours').value) || 0);
+      const cm = Math.max(0, Math.min(59, Number(document.getElementById('inputCurrentMinutes').value) || 0));
+      const th = Math.max(0, Number(document.getElementById('inputTargetHours').value) || 0);
+      const tm = Math.max(0, Math.min(59, Number(document.getElementById('inputTargetMinutes').value) || 0));
 
       const currentMinutes = ch * 60 + cm;
       const targetMinutes = th * 60 + tm;
-      const err3 = elById('step3Error');
+      const err3 = document.getElementById('step3Error');
 
       if (targetMinutes <= currentMinutes) {
-        if (err3) err3.classList.remove('hidden');
+        err3.classList.remove('hidden');
         return;
       }
-      if (err3) err3.classList.add('hidden');
+      err3.classList.add('hidden');
 
       const id = getDeviceParticipantId();
       const profile = {
@@ -1163,92 +1140,35 @@
       const record = upsertLocalParticipantRecord();
       await pushExternalRegistry(record);
 
-      if (elById('successSubtext')) {
-        elById('successSubtext').textContent =
-          `${fullName}, 21 kunlik SAFAR marafoni uchun shaxsiy rejangiz tayyor.`;
-      }
+      document.getElementById('successSubtext').textContent =
+        `${fullName}, 21 kunlik SAFAR marafoni uchun shaxsiy rejangiz tayyor.`;
 
-      if (elById('boardingPassCard')) {
-        elById('boardingPassCard').innerHTML = `
-          <div><strong>Ishtirokchi:</strong> ${escapeHtml(fullName)}</div>
-          <div><strong>Boshlang‘ich vaqt:</strong> ${formatMinutesToHM(currentMinutes)}</div>
-          <div><strong>21-kunlik maqsad:</strong> ${formatMinutesToHM(targetMinutes)}</div>
-        `;
-      }
+      document.getElementById('boardingPassCard').innerHTML = `
+        <div><strong>Ishtirokchi:</strong> ${escapeHtml(fullName)}</div>
+        <div><strong>Boshlang‘ich vaqt:</strong> ${formatMinutesToHM(currentMinutes)}</div>
+        <div><strong>21-kunlik maqsad:</strong> ${formatMinutesToHM(targetMinutes)}</div>
+      `;
 
       goToStep(4);
       renderCommunityOverview();
     }
 
     function enterDashboard() {
-      if (elById('entryGateView')) elById('entryGateView').classList.add('hidden');
-      if (elById('onboardingView')) elById('onboardingView').classList.add('hidden');
-      if (elById('dashboardView')) elById('dashboardView').classList.remove('hidden');
-      if (elById('headerProfileBtn')) elById('headerProfileBtn').classList.remove('hidden');
-      editingDayNumber = null;
+      document.getElementById('entryGateView').classList.add('hidden');
+      document.getElementById('onboardingView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('headerProfileBtn').classList.remove('hidden');
       refreshDashboardUI();
       pullExternalRegistry();
     }
 
     function resetProfile() {
-      editingDayNumber = null;
       localStorage.removeItem(STORAGE_USER_KEY);
-      localStorage.removeItem(STORAGE_STAMPED_KEY);
-      localStorage.removeItem(STORAGE_STUDY_KEY);
-      localStorage.removeItem('safar02_device_id_v1');
-      if (elById('inputFullName')) {
-        elById('inputFullName').value = '';
-      }
-      if (elById('dashboardView')) elById('dashboardView').classList.add('hidden');
-      if (elById('headerProfileBtn')) elById('headerProfileBtn').classList.add('hidden');
-      if (elById('onboardingView')) elById('onboardingView').classList.remove('hidden');
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('headerProfileBtn').classList.add('hidden');
+      document.getElementById('onboardingView').classList.remove('hidden');
       goToStep(1);
       renderCommunityOverview();
-    }
-
-    function startEditDay(dayNum) {
-      const studyMap = getDailyStudyMap();
-      const item = studyMap[String(dayNum)] || { minutes: 0, note: '' };
-      const mins = Math.max(0, Number(item.minutes) || 0);
-
-      editingDayNumber = Number(dayNum);
-      if (elById('todayHoursInput')) elById('todayHoursInput').value = Math.floor(mins / 60);
-      if (elById('todayMinutesInput')) elById('todayMinutesInput').value = mins % 60;
-      if (elById('todayNoteInput')) elById('todayNoteInput').value = item.note || '';
-      updateStudyFormModeUI();
-      if (elById('todayHoursInput')) elById('todayHoursInput').focus();
-    }
-
-    function cancelEditDay() {
-      editingDayNumber = null;
-      if (elById('todayHoursInput')) elById('todayHoursInput').value = 1;
-      if (elById('todayMinutesInput')) elById('todayMinutesInput').value = 0;
-      if (elById('todayNoteInput')) elById('todayNoteInput').value = '';
-      updateStudyFormModeUI();
-    }
-
-    function updateStudyFormModeUI() {
-      const currentDay = getCurrentChallengeDayNumber();
-      const targetDay = editingDayNumber || currentDay;
-      const isEditingOtherDay = editingDayNumber !== null;
-
-      const titleEl = elById('studyFormTitleLabel');
-      const cancelBtn = elById('cancelEditDayBtn');
-      const saveBtn = elById('saveDailyStudyBtn');
-
-      if (titleEl) {
-        titleEl.textContent = isEditingOtherDay
-          ? `${targetDay}-kun dars natijasini tahrirlash`
-          : 'Bugun necha soat qilding?';
-      }
-      if (cancelBtn) {
-        cancelBtn.classList.toggle('hidden', !isEditingOtherDay);
-      }
-      if (saveBtn) {
-        saveBtn.textContent = isEditingOtherDay
-          ? `${targetDay}-kun natijasini yangilash ✓`
-          : 'Bugungi natijani saqlash ✓';
-      }
     }
 
     function getDayStatus(dayNum, studyMap, stampedDays, currentDay) {
@@ -1292,9 +1212,8 @@
 
     function refreshDashboardUI() {
       const currentDay = getCurrentChallengeDayNumber();
-      if (elById('headerDayBadge')) elById('headerDayBadge').textContent = formatDayLabel(currentDay);
-      if (elById('todayActiveDayBadge')) elById('todayActiveDayBadge').textContent = `${currentDay}-kun`;
-      updateStudyFormModeUI();
+      document.getElementById('headerDayBadge').textContent = formatDayLabel(currentDay);
+      document.getElementById('todayActiveDayBadge').textContent = `${currentDay}-kun`;
 
       const stampedDays = getStampedDays();
       const studyMap = getDailyStudyMap();
@@ -1309,74 +1228,64 @@
       const longestStreak = computeLongestStreak(stampedDays, studyMap);
       const remainingDays = Math.max(0, TOTAL_DAYS - currentDay + 1);
 
-      if (elById('statStampedDays')) elById('statStampedDays').textContent = stampedCount;
-      if (elById('statLongestStreak')) elById('statLongestStreak').textContent = longestStreak;
-      if (elById('statRemainingDays')) elById('statRemainingDays').textContent = remainingDays;
+      document.getElementById('statStampedDays').textContent = stampedCount;
+      document.getElementById('statLongestStreak').textContent = longestStreak;
+      document.getElementById('statRemainingDays').textContent = remainingDays;
 
       const progressPct = Math.min(100, Math.round((stampedCount / TOTAL_DAYS) * 100));
-      if (elById('flightProgressPercent')) elById('flightProgressPercent').textContent = `${progressPct}%`;
-      if (elById('flightProgressFill')) elById('flightProgressFill').style.width = `${progressPct}%`;
-      if (elById('flightPlaneMarker')) elById('flightPlaneMarker').style.left = `${progressPct}%`;
-
-      const lockNoticeEl = elById('passportLockNotice');
-      if (lockNoticeEl) {
-        lockNoticeEl.textContent = currentDay > 1
-          ? `Bugun marafonning ${currentDay}-kuni. 1-kundan ${currentDay - 1}-kungacha bo‘lgan o‘tgan kunlar yopilgan (🔴).`
-          : `Bugun marafonning 1-kuni. Bugungi dars natijangizni saqlab, pasportga ilk muhrni qo‘ying!`;
-      }
+      document.getElementById('flightProgressPercent').textContent = `${progressPct}%`;
+      document.getElementById('flightProgressFill').style.width = `${progressPct}%`;
+      document.getElementById('flightPlaneMarker').style.left = `${progressPct}%`;
 
       const yesterdayMins = currentDay > 1 && studyMap[String(currentDay - 1)]
         ? Number(studyMap[String(currentDay - 1)].minutes) || 0
         : 0;
 
-      if (elById('topYesterdayDurationBig')) elById('topYesterdayDurationBig').textContent = formatMinutesToHM(yesterdayMins);
-      if (elById('yesterdayStudyText')) {
-        elById('yesterdayStudyText').textContent = yesterdayMins > 0
-          ? formatMinutesToHM(yesterdayMins)
-          : 'Kecha dars qayd etilmagan (0 soat 00 daqiqa)';
-      }
+      document.getElementById('topYesterdayDurationBig').textContent = formatMinutesToHM(yesterdayMins);
+      document.getElementById('yesterdayStudyText').textContent = yesterdayMins > 0
+        ? formatMinutesToHM(yesterdayMins)
+        : 'Kecha dars qayd etilmagan (0 soat 00 daqiqa)';
 
-      if (elById('topDailyReminderText')) {
-        elById('topDailyReminderText').textContent = yesterdayMins > 0
-          ? `Kecha ${formatMinutesToHM(yesterdayMins)} o‘qidingiz. Bugungi marrani bundan balandroq qo‘ying!`
-          : 'Kecha 0 soat 00 daqiqa o‘qidingiz. Bugungi marrani bundan balandroq qo‘ying!';
-      }
+      document.getElementById('topDailyReminderText').textContent = yesterdayMins > 0
+        ? `Kecha ${formatMinutesToHM(yesterdayMins)} o‘qidingiz. Bugungi marrani bundan balandroq qo‘ying!`
+        : 'Kecha 0 soat 00 daqiqa o‘qidingiz. Bugungi marrani bundan balandroq qo‘ying!';
 
-      const gridEl = elById('passportGrid');
-      if (gridEl) {
-        gridEl.innerHTML = '';
-        for (let d = 1; d <= TOTAL_DAYS; d++) {
-          const status = getDayStatus(d, studyMap, stampedDays, currentDay);
-          const mins = studyMap[String(d)] ? Number(studyMap[String(d)].minutes) || 0 : 0;
+      const gridEl = document.getElementById('passportGrid');
+      gridEl.innerHTML = '';
+      for (let d = 1; d <= TOTAL_DAYS; d++) {
+        const status = getDayStatus(d, studyMap, stampedDays, currentDay);
+        const mins = studyMap[String(d)] ? Number(studyMap[String(d)].minutes) || 0 : 0;
 
-          let cls = 'passport-stamp rounded-2xl p-3 text-center border border-amber-400/25 bg-[#061b12]/70 text-amber-100/80';
-          let badge = d === currentDay ? 'Bugun' : (d < currentDay ? 'Yopilgan' : 'Kutilmoqda');
-          if (status === 'green') {
-            cls = 'passport-stamp status-green rounded-2xl p-3 text-center border';
-            badge = mins > 0 ? `🟢 ${formatMinutesShort(mins)}` : '🟢 Muhr';
-          } else if (status === 'yellow') {
-            cls = 'passport-stamp status-yellow rounded-2xl p-3 text-center border';
-            badge = mins > 0 ? `🟡 ${formatMinutesShort(mins)}` : '🟡 Kam';
-          } else if (status === 'red') {
-            cls = 'passport-stamp status-red rounded-2xl p-3 text-center border';
-            badge = '🔴 O‘tgan';
-          }
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `${cls} cursor-pointer w-full`;
-          btn.innerHTML = `
-            <div class="font-display text-sm font-extrabold">${d}-kun</div>
-            <div class="text-[11px] font-semibold mt-1 opacity-90">${badge}</div>
-          `;
-          btn.onclick = () => {
-            startEditDay(d);
-          };
-          gridEl.appendChild(btn);
+        let cls = 'passport-stamp rounded-2xl p-3 text-center border border-amber-400/25 bg-[#061b12]/70 text-amber-100/80';
+        let badge = d === currentDay ? 'Bugun' : (d < currentDay ? 'Yopilgan' : 'Kutilmoqda');
+        if (status === 'green') {
+          cls = 'passport-stamp status-green rounded-2xl p-3 text-center border';
+          badge = mins > 0 ? `🟢 ${formatMinutesShort(mins)}` : '🟢 Muhr';
+        } else if (status === 'yellow') {
+          cls = 'passport-stamp status-yellow rounded-2xl p-3 text-center border';
+          badge = mins > 0 ? `🟡 ${formatMinutesShort(mins)}` : '🟡 Kam';
+        } else if (status === 'red') {
+          cls = 'passport-stamp status-red rounded-2xl p-3 text-center border';
+          badge = '🔴 O‘tgan';
         }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `${cls} cursor-pointer w-full`;
+        btn.innerHTML = `
+          <div class="font-display text-sm font-extrabold">${d}-kun</div>
+          <div class="text-[11px] font-semibold mt-1 opacity-90">${badge}</div>
+        `;
+        btn.onclick = () => {
+          document.getElementById('todayHoursInput').value = Math.floor(mins / 60);
+          document.getElementById('todayMinutesInput').value = mins % 60;
+          document.getElementById('todayNoteInput').value = studyMap[String(d)]?.note || '';
+        };
+        gridEl.appendChild(btn);
       }
 
-      const historyEl = elById('dailyStudyHistoryList');
+      const historyEl = document.getElementById('dailyStudyHistoryList');
+      historyEl.innerHTML = '';
       let totalMinsAll = 0;
 
       const sortedDays = Object.keys(studyMap)
@@ -1384,70 +1293,48 @@
         .filter((n) => n >= 1 && n <= TOTAL_DAYS && Number(studyMap[String(n)]?.minutes) > 0)
         .sort((a, b) => b - a);
 
-      if (historyEl) {
-        historyEl.innerHTML = '';
-        if (sortedDays.length === 0) {
-          historyEl.innerHTML = `<div class="text-xs text-amber-100/65 rounded-xl bg-[#061b12]/60 border border-amber-400/15 p-3">Hali kunlik dars natijalari kiritilmagan.</div>`;
-        } else {
-          sortedDays.forEach((d) => {
-            const item = studyMap[String(d)];
-            const m = Number(item.minutes) || 0;
-            totalMinsAll += m;
-            const isBeingEdited = editingDayNumber === d;
-            const div = document.createElement('div');
-            div.className = `rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
-              isBeingEdited
-                ? 'bg-amber-500/15 border-amber-400/50'
-                : 'bg-[#061b12]/80 border-amber-400/20'
-            }`;
-            div.innerHTML = `
-              <div>
-                <span class="font-bold text-amber-200">${d}-kun:</span>
-                <span class="font-semibold text-emerald-300 ml-1">${formatMinutesToHM(m)}</span>
-                ${item.note ? `<div class="text-amber-100/70 mt-0.5">${escapeHtml(item.note)}</div>` : ''}
-                <div class="text-[11px] text-amber-200/55 mt-0.5">${d}-kun • ${escapeHtml(item.updatedAt || '')}</div>
-              </div>
-              <button type="button" onclick="startEditDay(${d})"
-                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 shrink-0 cursor-pointer">
-                ✏️ Tahrirlash
-              </button>
-            `;
-            historyEl.appendChild(div);
-          });
-        }
+      if (sortedDays.length === 0) {
+        historyEl.innerHTML = `<div class="text-xs text-amber-100/65 rounded-xl bg-[#061b12]/60 border border-amber-400/15 p-3">Hali kunlik dars natijalari kiritilmagan.</div>`;
+      } else {
+        sortedDays.forEach((d) => {
+          const item = studyMap[String(d)];
+          const m = Number(item.minutes) || 0;
+          totalMinsAll += m;
+          const div = document.createElement('div');
+          div.className = 'rounded-xl bg-[#061b12]/80 border border-amber-400/20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs';
+          div.innerHTML = `
+            <div>
+              <span class="font-bold text-amber-200">${d}-kun:</span>
+              <span class="font-semibold text-emerald-300 ml-1">${formatMinutesToHM(m)}</span>
+              ${item.note ? `<div class="text-amber-100/70 mt-0.5">${escapeHtml(item.note)}</div>` : ''}
+            </div>
+            <span class="text-[11px] text-amber-200/60 shrink-0">${item.updatedAt || ''}</span>
+          `;
+          historyEl.appendChild(div);
+        });
       }
 
-      if (elById('totalStudySummaryBadge')) {
-        elById('totalStudySummaryBadge').textContent = `Jami: ${formatMinutesShort(totalMinsAll)}`;
-      }
+      document.getElementById('totalStudySummaryBadge').textContent = `Jami: ${formatMinutesShort(totalMinsAll)}`;
       renderCommunityOverview();
     }
 
     async function saveDailyStudyEntry() {
       const currentDay = getCurrentChallengeDayNumber();
-      const targetDay = editingDayNumber || currentDay;
-      const rawH = Number(elById('todayHoursInput')?.value) || 0;
-      const rawM = Number(elById('todayMinutesInput')?.value) || 0;
-      const h = Math.max(0, Math.min(18, rawH));
-      const m = Math.max(0, Math.min(59, rawM));
-      if (elById('todayHoursInput')) elById('todayHoursInput').value = h;
-      if (elById('todayMinutesInput')) elById('todayMinutesInput').value = m;
-
-      const note = (elById('todayNoteInput')?.value || '').trim();
+      const h = Math.max(0, Math.min(18, Number(document.getElementById('todayHoursInput').value) || 0));
+      const m = Math.max(0, Math.min(59, Number(document.getElementById('todayMinutesInput').value) || 0));
+      const note = (document.getElementById('todayNoteInput').value || '').trim();
       const totalMinutes = h * 60 + m;
 
-      const feedbackEl = elById('studyFeedbackBox');
+      const feedbackEl = document.getElementById('studyFeedbackBox');
       if (totalMinutes <= 0) {
-        if (feedbackEl) {
-          feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-950/80 border border-rose-400/40 text-rose-200';
-          feedbackEl.textContent = 'Iltimos, kamida 1 daqiqa dars vaqtini kiriting (maks. 18 soat).';
-          feedbackEl.classList.remove('hidden');
-        }
+        feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-950/80 border border-rose-400/40 text-rose-200';
+        feedbackEl.textContent = 'Iltimos, kamida 1 daqiqa dars vaqtini kiriting.';
+        feedbackEl.classList.remove('hidden');
         return;
       }
 
       const studyMap = getDailyStudyMap();
-      studyMap[String(targetDay)] = {
+      studyMap[String(currentDay)] = {
         minutes: totalMinutes,
         note,
         updatedAt: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
@@ -1455,45 +1342,37 @@
       saveDailyStudyMap(studyMap);
 
       const stampedDays = getStampedDays();
-      if (!stampedDays.includes(targetDay)) {
-        stampedDays.push(targetDay);
+      if (!stampedDays.includes(currentDay)) {
+        stampedDays.push(currentDay);
         saveStampedDays(stampedDays);
       }
 
       const record = upsertLocalParticipantRecord();
       const pushed = await pushExternalRegistry(record);
 
-      if (feedbackEl) {
-        feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-950/80 border border-emerald-400/40 text-emerald-200';
-        feedbackEl.textContent = pushed
-          ? `${targetDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi va umumiy bazaga yuborildi ✓`
-          : `${targetDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi ✓`;
-        feedbackEl.classList.remove('hidden');
-      }
+      feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-950/80 border border-emerald-400/40 text-emerald-200';
+      feedbackEl.textContent = pushed
+        ? `${currentDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi va umumiy bazaga yuborildi ✓`
+        : `${currentDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi ✓`;
+      feedbackEl.classList.remove('hidden');
 
-      editingDayNumber = null;
       refreshDashboardUI();
       if (isAdminUnlocked) renderAdminDetailedBreakdown();
     }
 
     function openResetPassportModal() {
-      const m = elById('resetPassportModal');
-      if (m) {
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      }
+      const m = document.getElementById('resetPassportModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
     function closeResetPassportModal() {
-      const m = elById('resetPassportModal');
-      if (m) {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-      }
+      const m = document.getElementById('resetPassportModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     async function confirmResetPassport() {
-      editingDayNumber = null;
       saveStampedDays([]);
       saveDailyStudyMap({});
       closeResetPassportModal();
@@ -1534,13 +1413,13 @@
         if (hasToday || hasAny) activeCount++;
       });
 
-      const totalEl = elById('headerTotalCount');
-      const activeEl = elById('headerActiveCount');
+      const totalEl = document.getElementById('headerTotalCount');
+      const activeEl = document.getElementById('headerActiveCount');
       if (totalEl) totalEl.textContent = list.length;
       if (activeEl) activeEl.textContent = activeCount;
 
-      const summaryRow = elById('communitySummaryRow');
-      const container = elById('communityListContainer');
+      const summaryRow = document.getElementById('communitySummaryRow');
+      const container = document.getElementById('communityListContainer');
       if (!summaryRow || !container) return;
 
       summaryRow.innerHTML = `
@@ -1586,79 +1465,55 @@
     function openCommunityModal() {
       pullExternalRegistry();
       renderCommunityOverview();
-      const m = elById('communityModal');
-      if (m) {
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      }
+      const m = document.getElementById('communityModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
     function closeCommunityModal() {
-      const m = elById('communityModal');
-      if (m) {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-      }
+      const m = document.getElementById('communityModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     function openAdminModal() {
-      const m = elById('adminModal');
-      if (m) {
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      }
+      const m = document.getElementById('adminModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
       if (isAdminUnlocked) {
-        if (elById('adminLockBox')) elById('adminLockBox').classList.add('hidden');
-        if (elById('adminContentBox')) elById('adminContentBox').classList.remove('hidden');
+        document.getElementById('adminLockBox').classList.add('hidden');
+        document.getElementById('adminContentBox').classList.remove('hidden');
         renderAdminDetailedBreakdown();
         pullExternalRegistry();
       } else {
-        if (elById('adminLockBox')) elById('adminLockBox').classList.remove('hidden');
-        if (elById('adminContentBox')) elById('adminContentBox').classList.add('hidden');
+        document.getElementById('adminLockBox').classList.remove('hidden');
+        document.getElementById('adminContentBox').classList.add('hidden');
       }
     }
 
     function closeAdminModal() {
-      const m = elById('adminModal');
-      if (m) {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-      }
+      const m = document.getElementById('adminModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     function unlockAdminPanel() {
-      const pinInput = elById('adminPinInput');
-      const errEl = elById('adminPinError');
-      if ((pinInput?.value || '').trim() === getAdminPin()) {
+      const pinInput = document.getElementById('adminPinInput');
+      const errEl = document.getElementById('adminPinError');
+      if ((pinInput.value || '').trim() === getAdminPin()) {
         isAdminUnlocked = true;
-        if (errEl) errEl.classList.add('hidden');
-        if (elById('adminLockBox')) elById('adminLockBox').classList.add('hidden');
-        if (elById('adminContentBox')) elById('adminContentBox').classList.remove('hidden');
+        errEl.classList.add('hidden');
+        document.getElementById('adminLockBox').classList.add('hidden');
+        document.getElementById('adminContentBox').classList.remove('hidden');
         renderAdminDetailedBreakdown();
         pullExternalRegistry();
       } else {
-        if (errEl) errEl.classList.remove('hidden');
+        errEl.classList.remove('hidden');
       }
-    }
-
-    async function removeParticipantRecord(id) {
-      if (!id) return;
-      const registry = getParticipantsRegistry();
-      delete registry[id];
-      saveParticipantsRegistry(registry);
-
-      const currentId = getDeviceParticipantId();
-      if (id === currentId) {
-        resetProfile();
-      }
-
-      await deleteRemoteParticipantById(id);
-      renderCommunityOverview();
-      renderAdminDetailedBreakdown();
     }
 
     function renderAdminDetailedBreakdown() {
-      const box = elById('adminContentBox');
+      const box = document.getElementById('adminContentBox');
       if (!box) return;
 
       const list = getAllParticipantsList();
@@ -1694,10 +1549,6 @@
                       Muhrlangan: ${stampedCount}/21 kun • Jami dars: ${formatMinutesShort(totalMins)}
                     </div>
                   </div>
-                  <button type="button" onclick="removeParticipantRecord('${escapeHtml(p.id)}')"
-                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/80 hover:bg-rose-700 border border-rose-400/40 text-rose-200 transition cursor-pointer">
-                    🗑️ O‘chirish
-                  </button>
                 </div>
                 <div class="grid grid-cols-3 sm:grid-cols-7 gap-2 text-center">
                   ${dayCells}
@@ -1777,8 +1628,8 @@
     }
 
     async function saveAdminRegistryUrl() {
-      const inputEl = elById('adminRegistryUrlInput');
-      const msgEl = elById('adminRegistryStatusMsg');
+      const inputEl = document.getElementById('adminRegistryUrlInput');
+      const msgEl = document.getElementById('adminRegistryStatusMsg');
       const normalized = setSharedRegistryUrl(inputEl ? inputEl.value : '');
       if (inputEl) inputEl.value = normalized;
 
@@ -1792,7 +1643,7 @@
     }
 
     async function manualRefreshRegistry() {
-      const msgEl = elById('adminRegistryStatusMsg');
+      const msgEl = document.getElementById('adminRegistryStatusMsg');
       await pushExternalRegistry();
       const ok = await pullExternalRegistry();
       if (msgEl) {
@@ -1802,9 +1653,9 @@
     }
 
     function saveNewEntryPassword() {
-      const p1 = (elById('newEntryPasswordInput')?.value || '').trim();
-      const p2 = (elById('confirmEntryPasswordInput')?.value || '').trim();
-      const msg = elById('entryPasswordSaveMsg');
+      const p1 = (document.getElementById('newEntryPasswordInput')?.value || '').trim();
+      const p2 = (document.getElementById('confirmEntryPasswordInput')?.value || '').trim();
+      const msg = document.getElementById('entryPasswordSaveMsg');
       if (!msg) return;
 
       if (p1.length < 3) {
@@ -1828,8 +1679,8 @@
     }
 
     function saveNewAdminPin() {
-      const pin = (elById('newAdminPinInput')?.value || '').trim();
-      const msg = elById('adminPinSaveMsg');
+      const pin = (document.getElementById('newAdminPinInput')?.value || '').trim();
+      const msg = document.getElementById('adminPinSaveMsg');
       if (!msg) return;
 
       if (pin.length < 4) {
@@ -1856,44 +1707,40 @@
 
     function routeInitialView() {
       if (!isEntryGranted()) {
-        if (elById('entryGateView')) elById('entryGateView').classList.remove('hidden');
-        if (elById('onboardingView')) elById('onboardingView').classList.add('hidden');
-        if (elById('dashboardView')) elById('dashboardView').classList.add('hidden');
-        if (elById('headerProfileBtn')) elById('headerProfileBtn').classList.add('hidden');
+        document.getElementById('entryGateView').classList.remove('hidden');
+        document.getElementById('onboardingView').classList.add('hidden');
+        document.getElementById('dashboardView').classList.add('hidden');
+        document.getElementById('headerProfileBtn').classList.add('hidden');
         renderCommunityOverview();
         return;
       }
 
       const profile = getUserProfile();
-      if (elById('entryGateView')) elById('entryGateView').classList.add('hidden');
+      document.getElementById('entryGateView').classList.add('hidden');
 
       if (profile && profile.fullName) {
-        if (elById('onboardingView')) elById('onboardingView').classList.add('hidden');
-        if (elById('dashboardView')) elById('dashboardView').classList.remove('hidden');
-        if (elById('headerProfileBtn')) elById('headerProfileBtn').classList.remove('hidden');
+        document.getElementById('onboardingView').classList.add('hidden');
+        document.getElementById('dashboardView').classList.remove('hidden');
+        document.getElementById('headerProfileBtn').classList.remove('hidden');
         refreshDashboardUI();
       } else {
-        if (elById('dashboardView')) elById('dashboardView').classList.add('hidden');
-        if (elById('headerProfileBtn')) elById('headerProfileBtn').classList.add('hidden');
-        if (elById('onboardingView')) elById('onboardingView').classList.remove('hidden');
+        document.getElementById('dashboardView').classList.add('hidden');
+        document.getElementById('headerProfileBtn').classList.add('hidden');
+        document.getElementById('onboardingView').classList.remove('hidden');
         goToStep(1);
         renderCommunityOverview();
       }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      try {
-        setSharedRegistryUrl(getSharedRegistryUrl());
-        routeInitialView();
-        pullExternalRegistry();
+      setSharedRegistryUrl(getSharedRegistryUrl());
+      routeInitialView();
+      pullExternalRegistry();
 
-        if (syncTimerId) clearInterval(syncTimerId);
-        syncTimerId = setInterval(() => {
-          pullExternalRegistry();
-        }, 15000);
-      } catch {
-        routeInitialView();
-      }
+      if (syncTimerId) clearInterval(syncTimerId);
+      syncTimerId = setInterval(() => {
+        pullExternalRegistry();
+      }, 15000);
     });
   </script>
 </body>
