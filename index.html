@@ -679,8 +679,8 @@
     const STORAGE_ENTRY_GRANTED_KEY = 'safar02_entry_granted_v1';
     const SHARED_REGISTRY_KEY = 'safar02_shared_participants_v2';
     const SHARED_REGISTRY_URL_KEY = 'safar02_shared_registry_url_v1';
-    const DEFAULT_SHARED_REGISTRY_URL = 'https://safar02-default-rtdb.firebaseio.com';
-    const PUBLIC_SYNC_ENDPOINT = 'https://kvdb.io/Safar02StudyChallengeSync/participants.json';
+    const DEFAULT_SHARED_REGISTRY_URL = 'https://safar-02-default-rtdb.firebaseio.com';
+    const PUBLIC_SYNC_ENDPOINT = 'https://safar-02-default-rtdb.firebaseio.com/safar02/participants.json';
     let userProfile = null;
     let stampedDays = [];
     let dailyStudyLog = {};
@@ -872,7 +872,11 @@
       const urls = [];
       const customUrl = normalizeRegistryUrl(localStorage.getItem(SHARED_REGISTRY_URL_KEY) || '');
       if (customUrl) {
-        urls.push(`${customUrl}/safar02/participants.json`);
+        if (/firebaseio\.com/i.test(customUrl)) {
+          urls.push(`${customUrl}/safar02/participants.json`);
+        } else {
+          urls.push(customUrl);
+        }
       }
       urls.push(PUBLIC_SYNC_ENDPOINT);
       return [...new Set(urls)];
@@ -888,7 +892,8 @@
           if (!res.ok) continue;
           const data = await res.json();
           if (!data || typeof data !== 'object') continue;
-          const list = Array.isArray(data) ? data : Object.values(data);
+          const sourceObj = (data.participants && typeof data.participants === 'object') ? data.participants : data;
+          const list = Array.isArray(sourceObj) ? sourceObj : Object.values(sourceObj);
           combined = mergeParticipantLists(combined, list);
         } catch (_err) {
           // Bitta endpoint ishlamasa keyingisidan davom etadi
@@ -911,35 +916,15 @@
       const endpoints = getParticipantSyncUrls();
       for (const endpoint of endpoints) {
         try {
+          const isFirebase = /firebaseio\.com/i.test(endpoint);
           await fetch(endpoint, {
-            method: 'PUT',
+            method: isFirebase ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(mapObj)
+            body: JSON.stringify(isFirebase ? mapObj : { participants: mapObj, updatedAt: new Date().toISOString() })
           });
         } catch (_err) {
           // Tarmoq yoki endpoint cheklovi bo'lsa ham mahalliy holat saqlanadi
         }
-      }
-    }
-
-    async function pushExternalRegistry(list) {
-      const baseUrl = getActiveRegistryUrl();
-      if (!baseUrl || !Array.isArray(list)) return;
-      try {
-        const mapObj = {};
-        list.forEach((item, idx) => {
-          if (item && item.fullName) {
-            const key = String(item.id || `user_${idx}`).replace(/[^a-zA-Z0-9_-]/g, '_');
-            mapObj[key] = item;
-          }
-        });
-        await fetch(`${baseUrl}/safar02/participants.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mapObj)
-        });
-      } catch (_err) {
-        // Offline yoki tashqi baza bloklangan bo'lsa ham mahalliy va window.storage ishlayveradi
       }
     }
 
