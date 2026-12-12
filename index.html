@@ -490,7 +490,7 @@
 
           <!-- BUGUN NECHA SOAT QILDING? SAVOLI VA KIRITISH -->
           <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/35 p-4 space-y-3.5">
-            <label class="block text-sm sm:text-base font-extrabold text-amber-200">
+            <label id="studyFormTitleLabel" class="block text-sm sm:text-base font-extrabold text-amber-200">
               Bugun necha soat qilding?
             </label>
 
@@ -515,7 +515,7 @@
 
             <div id="studyFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
 
-            <button type="button" onclick="saveDailyStudyEntry()" class="gold-btn w-full py-3 rounded-xl text-sm cursor-pointer">
+            <button id="saveDailyStudyBtn" type="button" onclick="saveDailyStudyEntry()" class="gold-btn w-full py-3 rounded-xl text-sm cursor-pointer">
               Bugungi natijani saqlash ✓
             </button>
           </div>
@@ -663,7 +663,7 @@
 
   <script>
     const CHALLENGE_START_YEAR = 2026;
-    const CHALLENGE_START_MONTH = 11;
+    const CHALLENGE_START_MONTH = 11; // Dekabr (0-indexli)
     const CHALLENGE_START_DAY = 14;
     const TOTAL_DAYS = 21;
     const DEFAULT_ADMIN_PIN = '20070525';
@@ -888,7 +888,6 @@
         } else {
           const existing = byNameMap.get(nameKey);
           const merged = mergeTwoParticipantRecords(existing, item);
-          // Agar birortasi joriy qurilmaning ID'siga tegishli bo'lsa, o'sha ID saqlanadi
           if (item.id === currentId) {
             merged.id = item.id;
           }
@@ -951,7 +950,6 @@
       const registry = getParticipantsRegistry();
       registry[record.id] = record;
 
-      // Bir xil ismli eski dublikat ID'larni lokal ro'yxatdan tozalaymiz
       const targetKey = normalizePersonKey(record.fullName);
       Object.keys(registry).forEach((k) => {
         if (k !== record.id && normalizePersonKey(registry[k]?.fullName) === targetKey) {
@@ -1020,7 +1018,6 @@
             mergedMap[myRecord.id] = myRecord;
             await pushExternalRegistry(myRecord);
           } else {
-            // Agar joriy foydalanuvchida ma'lumotlar bor bo'lsa, bazadagi yozuvni ham dolzarb holatga keltiramiz
             const syncedMine = mergeTwoParticipantRecords(existingMine, myRecord);
             syncedMine.id = existingMine.id;
             mergedMap[syncedMine.id] = syncedMine;
@@ -1171,6 +1168,30 @@
       renderCommunityOverview();
     }
 
+    function loadDayIntoForm(dayNum) {
+      const currentDay = getCurrentChallengeDayNumber();
+      const feedbackEl = document.getElementById('studyFeedbackBox');
+
+      if (Number(dayNum) !== currentDay) {
+        if (feedbackEl) {
+          feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-950/80 border border-rose-400/40 text-rose-200';
+          feedbackEl.textContent = `${dayNum}-kun yopilgan. Faqat bugungi (${currentDay}-kun) natijani shu kunning o‘zida tahrirlash mumkin.`;
+          feedbackEl.classList.remove('hidden');
+        }
+        return false;
+      }
+
+      const studyMap = getDailyStudyMap();
+      const item = studyMap[String(currentDay)];
+      const mins = item ? Math.max(0, Number(item.minutes) || 0) : 0;
+
+      document.getElementById('todayHoursInput').value = Math.floor(mins / 60);
+      document.getElementById('todayMinutesInput').value = mins % 60;
+      document.getElementById('todayNoteInput').value = item?.note || '';
+      if (feedbackEl) feedbackEl.classList.add('hidden');
+      return true;
+    }
+
     function getDayStatus(dayNum, studyMap, stampedDays, currentDay) {
       const entry = studyMap[String(dayNum)];
       const hasStudy = entry && Number(entry.minutes) > 0;
@@ -1214,6 +1235,8 @@
       const currentDay = getCurrentChallengeDayNumber();
       document.getElementById('headerDayBadge').textContent = formatDayLabel(currentDay);
       document.getElementById('todayActiveDayBadge').textContent = `${currentDay}-kun`;
+      document.getElementById('studyFormTitleLabel').textContent = `Bugun necha soat qilding? (${currentDay}-kun)`;
+      document.getElementById('saveDailyStudyBtn').textContent = `${currentDay}-kun natijasini saqlash ✓`;
 
       const stampedDays = getStampedDays();
       const studyMap = getDailyStudyMap();
@@ -1257,7 +1280,7 @@
         const mins = studyMap[String(d)] ? Number(studyMap[String(d)].minutes) || 0 : 0;
 
         let cls = 'passport-stamp rounded-2xl p-3 text-center border border-amber-400/25 bg-[#061b12]/70 text-amber-100/80';
-        let badge = d === currentDay ? 'Bugun' : (d < currentDay ? 'Yopilgan' : 'Kutilmoqda');
+        let badge = '';
         if (status === 'green') {
           cls = 'passport-stamp status-green rounded-2xl p-3 text-center border';
           badge = mins > 0 ? `🟢 ${formatMinutesShort(mins)}` : '🟢 Muhr';
@@ -1266,20 +1289,20 @@
           badge = mins > 0 ? `🟡 ${formatMinutesShort(mins)}` : '🟡 Kam';
         } else if (status === 'red') {
           cls = 'passport-stamp status-red rounded-2xl p-3 text-center border';
-          badge = '🔴 O‘tgan';
+          badge = '🔴 Yopilgan';
+        } else if (d === currentDay) {
+          badge = 'Bugun';
         }
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `${cls} cursor-pointer w-full`;
         btn.innerHTML = `
-          <div class="font-display text-sm font-extrabold">${d}-kun</div>
-          <div class="text-[11px] font-semibold mt-1 opacity-90">${badge}</div>
+          <div class="font-display text-sm font-extrabold">${d}-KUN</div>
+          ${badge ? `<div class="text-[11px] font-semibold mt-1 opacity-90">${badge}</div>` : ''}
         `;
         btn.onclick = () => {
-          document.getElementById('todayHoursInput').value = Math.floor(mins / 60);
-          document.getElementById('todayMinutesInput').value = mins % 60;
-          document.getElementById('todayNoteInput').value = studyMap[String(d)]?.note || '';
+          loadDayIntoForm(d);
         };
         gridEl.appendChild(btn);
       }
@@ -1300,6 +1323,8 @@
           const item = studyMap[String(d)];
           const m = Number(item.minutes) || 0;
           totalMinsAll += m;
+          const canEditToday = d === currentDay;
+
           const div = document.createElement('div');
           div.className = 'rounded-xl bg-[#061b12]/80 border border-amber-400/20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs';
           div.innerHTML = `
@@ -1308,7 +1333,13 @@
               <span class="font-semibold text-emerald-300 ml-1">${formatMinutesToHM(m)}</span>
               ${item.note ? `<div class="text-amber-100/70 mt-0.5">${escapeHtml(item.note)}</div>` : ''}
             </div>
-            <span class="text-[11px] text-amber-200/60 shrink-0">${item.updatedAt || ''}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] text-amber-200/60">${item.updatedAt || ''}</span>
+              ${canEditToday
+                ? `<button type="button" onclick="loadDayIntoForm(${d})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 cursor-pointer">✏️ Tahrirlash</button>`
+                : `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-950/70 border border-rose-400/25 text-rose-200/80">Yopilgan</span>`
+              }
+            </div>
           `;
           historyEl.appendChild(div);
         });
