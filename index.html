@@ -163,7 +163,7 @@
           <div class="font-display text-lg sm:text-xl font-extrabold gold-text leading-none">
             SAFAR 0.2
           </div>
-          <div id="headerClockSubtitle" class="text-[11px] text-amber-200/75 mt-1">
+          <div class="text-[11px] text-amber-200/75 mt-1">
             21 Kunlik Study Challenge • 14-dekabr start
           </div>
         </div>
@@ -490,15 +490,9 @@
 
           <!-- BUGUN NECHA SOAT QILDING? SAVOLI VA KIRITISH -->
           <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/35 p-4 space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label id="studyFormTitleLabel" class="block text-sm sm:text-base font-extrabold text-amber-200">
-                Bugun necha soat qilding?
-              </label>
-              <button id="cancelEditDayBtn" type="button" onclick="cancelEditDay()"
-                class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 cursor-pointer">
-                Tahrirni bekor qilish ✕
-              </button>
-            </div>
+            <label class="block text-sm sm:text-base font-extrabold text-amber-200">
+              Bugun necha soat qilding?
+            </label>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -521,7 +515,7 @@
 
             <div id="studyFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
 
-            <button id="saveDailyStudyBtn" type="button" onclick="saveDailyStudyEntry()" class="gold-btn w-full py-3 rounded-xl text-sm cursor-pointer">
+            <button type="button" onclick="saveDailyStudyEntry()" class="gold-btn w-full py-3 rounded-xl text-sm cursor-pointer">
               Bugungi natijani saqlash ✓
             </button>
           </div>
@@ -690,9 +684,7 @@
     let currentStep = 1;
     let isAdminUnlocked = false;
     let syncTimerId = null;
-    let clockTimerId = null;
     let isSyncingNow = false;
-    let editingDayNumber = null;
 
     function normalizeRegistryUrl(rawUrl) {
       const val = String(rawUrl || '').trim();
@@ -774,33 +766,10 @@
       return diffDays;
     }
 
-    function getNowDateAndClockText() {
-      const now = new Date();
-      const monthsUz = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
-      const dateStr = `${now.getDate()}-${monthsUz[now.getMonth()]} ${now.getFullYear()}`;
-      const timeStr = now.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
-      return `${dateStr} • ${timeStr}`;
-    }
-
     function formatDayLabel(dayNum) {
-      const now = new Date();
-      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const startMidnight = getChallengeStartDate();
-      const rawDiff = Math.floor((todayMidnight - startMidnight) / (1000 * 60 * 60 * 24)) + 1;
-      const displayDate = rawDiff < 1 ? now : new Date(CHALLENGE_START_YEAR, CHALLENGE_START_MONTH, CHALLENGE_START_DAY + (dayNum - 1));
+      const d = new Date(CHALLENGE_START_YEAR, CHALLENGE_START_MONTH, CHALLENGE_START_DAY + (dayNum - 1));
       const monthsUz = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
-      return `${dayNum}-kun • ${displayDate.getDate()}-${monthsUz[displayDate.getMonth()]}`;
-    }
-
-    function updateClockUI() {
-      const subEl = document.getElementById('headerClockSubtitle');
-      const badgeEl = document.getElementById('headerDayBadge');
-      if (subEl) {
-        subEl.textContent = `21 Kunlik Study Challenge • ${getNowDateAndClockText()}`;
-      }
-      if (badgeEl) {
-        badgeEl.textContent = formatDayLabel(getCurrentChallengeDayNumber());
-      }
+      return `${dayNum}-kun • ${d.getDate()}-${monthsUz[d.getMonth()]}`;
     }
 
     function formatMinutesToHM(totalMinutes) {
@@ -919,6 +888,7 @@
         } else {
           const existing = byNameMap.get(nameKey);
           const merged = mergeTwoParticipantRecords(existing, item);
+          // Agar birortasi joriy qurilmaning ID'siga tegishli bo'lsa, o'sha ID saqlanadi
           if (item.id === currentId) {
             merged.id = item.id;
           }
@@ -981,6 +951,7 @@
       const registry = getParticipantsRegistry();
       registry[record.id] = record;
 
+      // Bir xil ismli eski dublikat ID'larni lokal ro'yxatdan tozalaymiz
       const targetKey = normalizePersonKey(record.fullName);
       Object.keys(registry).forEach((k) => {
         if (k !== record.id && normalizePersonKey(registry[k]?.fullName) === targetKey) {
@@ -990,18 +961,6 @@
 
       saveParticipantsRegistry(registry);
       return record;
-    }
-
-    async function deleteRemoteParticipantById(id) {
-      const baseUrl = getSharedRegistryUrl();
-      if (!baseUrl || !id) return false;
-      try {
-        const endpoint = `${baseUrl}/${REGISTRY_ROOT_PATH}/${encodeURIComponent(id)}.json`;
-        const res = await fetch(endpoint, { method: 'DELETE' });
-        return res.ok;
-      } catch {
-        return false;
-      }
     }
 
     async function pushExternalRegistry(recordOverride = null) {
@@ -1035,7 +994,6 @@
 
         const remoteData = await res.json();
         const combinedRaw = [];
-        const remoteIdsByName = new Map();
 
         const localReg = getParticipantsRegistry();
         Object.entries(localReg).forEach(([key, val]) => {
@@ -1044,15 +1002,7 @@
 
         if (remoteData && typeof remoteData === 'object') {
           Object.entries(remoteData).forEach(([key, val]) => {
-            if (val && typeof val === 'object') {
-              const recId = val.id || key;
-              combinedRaw.push({ id: recId, ...val });
-              const nKey = normalizePersonKey(val.fullName);
-              if (nKey) {
-                if (!remoteIdsByName.has(nKey)) remoteIdsByName.set(nKey, []);
-                remoteIdsByName.get(nKey).push(recId);
-              }
-            }
+            if (val && typeof val === 'object') combinedRaw.push({ id: val.id || key, ...val });
           });
         }
 
@@ -1070,22 +1020,10 @@
             mergedMap[myRecord.id] = myRecord;
             await pushExternalRegistry(myRecord);
           } else {
+            // Agar joriy foydalanuvchida ma'lumotlar bor bo'lsa, bazadagi yozuvni ham dolzarb holatga keltiramiz
             const syncedMine = mergeTwoParticipantRecords(existingMine, myRecord);
             syncedMine.id = existingMine.id;
             mergedMap[syncedMine.id] = syncedMine;
-          }
-        }
-
-        for (const person of dedupedList) {
-          const nKey = normalizePersonKey(person.fullName);
-          const remoteIds = remoteIdsByName.get(nKey) || [];
-          if (remoteIds.length > 1) {
-            await pushExternalRegistry(person);
-            for (const rId of remoteIds) {
-              if (rId !== person.id) {
-                await deleteRemoteParticipantById(rId);
-              }
-            }
           }
         }
 
@@ -1220,70 +1158,17 @@
       document.getElementById('onboardingView').classList.add('hidden');
       document.getElementById('dashboardView').classList.remove('hidden');
       document.getElementById('headerProfileBtn').classList.remove('hidden');
-      editingDayNumber = null;
       refreshDashboardUI();
       pullExternalRegistry();
     }
 
     function resetProfile() {
-      editingDayNumber = null;
       localStorage.removeItem(STORAGE_USER_KEY);
-      localStorage.removeItem(STORAGE_STAMPED_KEY);
-      localStorage.removeItem(STORAGE_STUDY_KEY);
-      localStorage.removeItem('safar02_device_id_v1');
-      if (document.getElementById('inputFullName')) {
-        document.getElementById('inputFullName').value = '';
-      }
       document.getElementById('dashboardView').classList.add('hidden');
       document.getElementById('headerProfileBtn').classList.add('hidden');
       document.getElementById('onboardingView').classList.remove('hidden');
       goToStep(1);
       renderCommunityOverview();
-    }
-
-    function startEditDay(dayNum) {
-      const studyMap = getDailyStudyMap();
-      const item = studyMap[String(dayNum)] || { minutes: 0, note: '' };
-      const mins = Math.max(0, Number(item.minutes) || 0);
-
-      editingDayNumber = Number(dayNum);
-      document.getElementById('todayHoursInput').value = Math.floor(mins / 60);
-      document.getElementById('todayMinutesInput').value = mins % 60;
-      document.getElementById('todayNoteInput').value = item.note || '';
-      updateStudyFormModeUI();
-      document.getElementById('todayHoursInput').focus();
-    }
-
-    function cancelEditDay() {
-      editingDayNumber = null;
-      document.getElementById('todayHoursInput').value = 1;
-      document.getElementById('todayMinutesInput').value = 0;
-      document.getElementById('todayNoteInput').value = '';
-      updateStudyFormModeUI();
-    }
-
-    function updateStudyFormModeUI() {
-      const currentDay = getCurrentChallengeDayNumber();
-      const targetDay = editingDayNumber || currentDay;
-      const isEditingOtherDay = editingDayNumber !== null;
-
-      const titleEl = document.getElementById('studyFormTitleLabel');
-      const cancelBtn = document.getElementById('cancelEditDayBtn');
-      const saveBtn = document.getElementById('saveDailyStudyBtn');
-
-      if (titleEl) {
-        titleEl.textContent = isEditingOtherDay
-          ? `${targetDay}-kun dars natijasini tahrirlash`
-          : 'Bugun necha soat qilding?';
-      }
-      if (cancelBtn) {
-        cancelBtn.classList.toggle('hidden', !isEditingOtherDay);
-      }
-      if (saveBtn) {
-        saveBtn.textContent = isEditingOtherDay
-          ? `${targetDay}-kun natijasini yangilash ✓`
-          : 'Bugungi natijani saqlash ✓';
-      }
     }
 
     function getDayStatus(dayNum, studyMap, stampedDays, currentDay) {
@@ -1327,9 +1212,8 @@
 
     function refreshDashboardUI() {
       const currentDay = getCurrentChallengeDayNumber();
-      updateClockUI();
+      document.getElementById('headerDayBadge').textContent = formatDayLabel(currentDay);
       document.getElementById('todayActiveDayBadge').textContent = `${currentDay}-kun`;
-      updateStudyFormModeUI();
 
       const stampedDays = getStampedDays();
       const studyMap = getDailyStudyMap();
@@ -1393,7 +1277,9 @@
           <div class="text-[11px] font-semibold mt-1 opacity-90">${badge}</div>
         `;
         btn.onclick = () => {
-          startEditDay(d);
+          document.getElementById('todayHoursInput').value = Math.floor(mins / 60);
+          document.getElementById('todayMinutesInput').value = mins % 60;
+          document.getElementById('todayNoteInput').value = studyMap[String(d)]?.note || '';
         };
         gridEl.appendChild(btn);
       }
@@ -1414,26 +1300,15 @@
           const item = studyMap[String(d)];
           const m = Number(item.minutes) || 0;
           totalMinsAll += m;
-          const isBeingEdited = editingDayNumber === d;
           const div = document.createElement('div');
-          div.className = `rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
-            isBeingEdited
-              ? 'bg-amber-500/15 border-amber-400/50'
-              : 'bg-[#061b12]/80 border-amber-400/20'
-          }`;
+          div.className = 'rounded-xl bg-[#061b12]/80 border border-amber-400/20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs';
           div.innerHTML = `
             <div>
               <span class="font-bold text-amber-200">${d}-kun:</span>
               <span class="font-semibold text-emerald-300 ml-1">${formatMinutesToHM(m)}</span>
               ${item.note ? `<div class="text-amber-100/70 mt-0.5">${escapeHtml(item.note)}</div>` : ''}
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[11px] text-amber-200/60">${item.updatedAt || ''}</span>
-              <button type="button" onclick="startEditDay(${d})"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 cursor-pointer">
-                ✏️ Tahrirlash
-              </button>
-            </div>
+            <span class="text-[11px] text-amber-200/60 shrink-0">${item.updatedAt || ''}</span>
           `;
           historyEl.appendChild(div);
         });
@@ -1445,7 +1320,6 @@
 
     async function saveDailyStudyEntry() {
       const currentDay = getCurrentChallengeDayNumber();
-      const targetDay = editingDayNumber || currentDay;
       const h = Math.max(0, Math.min(18, Number(document.getElementById('todayHoursInput').value) || 0));
       const m = Math.max(0, Math.min(59, Number(document.getElementById('todayMinutesInput').value) || 0));
       const note = (document.getElementById('todayNoteInput').value || '').trim();
@@ -1460,7 +1334,7 @@
       }
 
       const studyMap = getDailyStudyMap();
-      studyMap[String(targetDay)] = {
+      studyMap[String(currentDay)] = {
         minutes: totalMinutes,
         note,
         updatedAt: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
@@ -1468,8 +1342,8 @@
       saveDailyStudyMap(studyMap);
 
       const stampedDays = getStampedDays();
-      if (!stampedDays.includes(targetDay)) {
-        stampedDays.push(targetDay);
+      if (!stampedDays.includes(currentDay)) {
+        stampedDays.push(currentDay);
         saveStampedDays(stampedDays);
       }
 
@@ -1478,11 +1352,10 @@
 
       feedbackEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-950/80 border border-emerald-400/40 text-emerald-200';
       feedbackEl.textContent = pushed
-        ? `${targetDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi va umumiy bazaga yuborildi ✓`
-        : `${targetDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi ✓`;
+        ? `${currentDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi va umumiy bazaga yuborildi ✓`
+        : `${currentDay}-kun natijasi (${formatMinutesToHM(totalMinutes)}) saqlandi ✓`;
       feedbackEl.classList.remove('hidden');
 
-      editingDayNumber = null;
       refreshDashboardUI();
       if (isAdminUnlocked) renderAdminDetailedBreakdown();
     }
@@ -1500,7 +1373,6 @@
     }
 
     async function confirmResetPassport() {
-      editingDayNumber = null;
       saveStampedDays([]);
       saveDailyStudyMap({});
       closeResetPassportModal();
@@ -1862,14 +1734,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       setSharedRegistryUrl(getSharedRegistryUrl());
-      updateClockUI();
       routeInitialView();
       pullExternalRegistry();
-
-      if (clockTimerId) clearInterval(clockTimerId);
-      clockTimerId = setInterval(() => {
-        updateClockUI();
-      }, 30000);
 
       if (syncTimerId) clearInterval(syncTimerId);
       syncTimerId = setInterval(() => {
@@ -1879,4 +1745,3 @@
   </script>
 </body>
 </html>
-```[cite: 8, 9]
