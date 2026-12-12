@@ -253,6 +253,7 @@
           1-qadam: Ism va familiyangizni kiriting
         </label>
         <input id="inputFullName" type="text" placeholder="Ism va familiyangiz"
+          oninput="renderCommunityOverview(); if (isAdminUnlocked) renderAdminDetailedBreakdown();"
           onkeydown="if (event.key === 'Enter') goToStep(2);"
           class="gold-input w-full rounded-2xl px-4 py-3.5 text-base" />
         <p id="step1Error" class="hidden text-xs text-rose-300 font-medium">
@@ -625,6 +626,7 @@
         </p>
         <div class="flex flex-wrap gap-3">
           <input id="adminPinInput" type="password" placeholder="PIN kod"
+            onkeydown="if (event.key === 'Enter') unlockAdminPanel();"
             class="gold-input rounded-xl px-4 py-2.5 text-sm w-48" />
           <button type="button" onclick="unlockAdminPanel()" class="gold-btn px-5 py-2.5 rounded-xl text-sm cursor-pointer">
             Kirish
@@ -676,7 +678,9 @@
     const SHARED_ENTRY_PASSWORD_KEY = 'safar02_shared_entry_password_v1';
     const STORAGE_ENTRY_GRANTED_KEY = 'safar02_entry_granted_v1';
     const SHARED_REGISTRY_KEY = 'safar02_shared_participants_v2';
-
+    const SHARED_REGISTRY_URL_KEY = 'safar02_shared_registry_url_v1';
+    const DEFAULT_SHARED_REGISTRY_URL = 'https://safar02-default-rtdb.firebaseio.com';
+    const PUBLIC_SYNC_ENDPOINT = 'https://kvdb.io/Safar02StudyChallengeSync/participants.json';
     let userProfile = null;
     let stampedDays = [];
     let dailyStudyLog = {};
@@ -688,9 +692,11 @@
     let currentStep = 1;
     let sharedSyncTimer = null;
     let lastKnownCalendarKey = '';
+    let sharedRegistryBaseUrl = DEFAULT_SHARED_REGISTRY_URL;
 
     function getCurrentCalendarKey(dateObj = new Date()) {
-      return `${dateObj.getFullYear()}-${dateObj.getMonth()}-${dateObj.getDate()}`;
+      const d = dateObj instanceof Date && !Number.isNaN(dateObj.getTime()) ? dateObj : new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function checkAutoCalendarRollover() {
@@ -850,6 +856,93 @@
       return null;
     }
 
+    function normalizeRegistryUrl(rawUrl) {
+      const cleaned = String(rawUrl || '').trim().replace(/\/+$/, '');
+      if (!cleaned) return '';
+      if (/^https?:\/\//i.test(cleaned)) return cleaned;
+      return `https://${cleaned}`;
+    }
+
+    function getActiveRegistryUrl() {
+      const saved = normalizeRegistryUrl(localStorage.getItem(SHARED_REGISTRY_URL_KEY) || '');
+      return saved || normalizeRegistryUrl(sharedRegistryBaseUrl) || DEFAULT_SHARED_REGISTRY_URL;
+    }
+
+    function getParticipantSyncUrls() {
+      const urls = [];
+      const customUrl = normalizeRegistryUrl(localStorage.getItem(SHARED_REGISTRY_URL_KEY) || '');
+      if (customUrl) {
+        urls.push(`${customUrl}/safar02/participants.json`);
+      }
+      urls.push(PUBLIC_SYNC_ENDPOINT);
+      return [...new Set(urls)];
+    }
+
+    async function fetchExternalRegistry() {
+      const endpoints = getParticipantSyncUrls();
+      let combined = [];
+
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(endpoint, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (!data || typeof data !== 'object') continue;
+          const list = Array.isArray(data) ? data : Object.values(data);
+          combined = mergeParticipantLists(combined, list);
+        } catch (_err) {
+          // Bitta endpoint ishlamasa keyingisidan davom etadi
+        }
+      }
+
+      return combined;
+    }
+
+    async function pushExternalRegistry(list) {
+      if (!Array.isArray(list)) return;
+      const mapObj = {};
+      list.forEach((item, idx) => {
+        if (item && item.fullName) {
+          const key = String(item.id || `user_${idx}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+          mapObj[key] = item;
+        }
+      });
+
+      const endpoints = getParticipantSyncUrls();
+      for (const endpoint of endpoints) {
+        try {
+          await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mapObj)
+          });
+        } catch (_err) {
+          // Tarmoq yoki endpoint cheklovi bo'lsa ham mahalliy holat saqlanadi
+        }
+      }
+    }
+
+    async function pushExternalRegistry(list) {
+      const baseUrl = getActiveRegistryUrl();
+      if (!baseUrl || !Array.isArray(list)) return;
+      try {
+        const mapObj = {};
+        list.forEach((item, idx) => {
+          if (item && item.fullName) {
+            const key = String(item.id || `user_${idx}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+            mapObj[key] = item;
+          }
+        });
+        await fetch(`${baseUrl}/safar02/participants.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(mapObj)
+        });
+      } catch (_err) {
+        // Offline yoki tashqi baza bloklangan bo'lsa ham mahalliy va window.storage ishlayveradi
+      }
+    }
+
     function mergeParticipantLists(localList, remoteList) {
       const mergedMap = new Map();
       const allItems = [...(Array.isArray(remoteList) ? remoteList : []), ...(Array.isArray(localList) ? localList : [])];
@@ -885,6 +978,10 @@
           }
         }
       }
+      const externalList = await fetchExternalRegistry();
+      if (externalList.length > 0) {
+        combined = mergeParticipantLists(combined, externalList);
+      }
       return combined;
     }
 
@@ -900,6 +997,7 @@
         if (sharedApi) {
           await sharedApi.set(SHARED_REGISTRY_KEY, JSON.stringify(combined), true).catch(() => null);
         }
+        await pushExternalRegistry(combined);
       } catch (err) {
         console.warn('Shared sync warning:', err);
       }
@@ -912,10 +1010,11 @@
         if (combined.length > 0) {
           participantsRegistry = mergeParticipantLists(participantsRegistry, combined);
           localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participantsRegistry));
-          renderCommunityOverview();
-          if (isAdminUnlocked) {
-            renderAdminDetailedBreakdown();
-          }
+        }
+        syncCurrentUserToRegistry();
+        renderCommunityOverview();
+        if (isAdminUnlocked) {
+          renderAdminDetailedBreakdown();
         }
       } catch (err) {
         console.warn('Cloud refresh warning:', err);
@@ -963,7 +1062,6 @@
       const isStamped = stampedDays.includes(dayNumber);
       const isPastDay = calInfo.hasStarted && dayNumber < calInfo.activeDay;
 
-      // Oldingi eng yaqin o'qilgan kunning daqiqasini topamiz
       let prevStudyMinutes = 0;
       for (let d = dayNumber - 1; d >= 1; d--) {
         const prevMins = Number(dailyStudyLog[d]?.totalMinutes) || 0;
@@ -1183,6 +1281,7 @@
       if (dashboardView) dashboardView.classList.remove('hidden');
       if (headerProfileBtn) headerProfileBtn.classList.remove('hidden');
 
+      syncCurrentUserToRegistry();
       renderAllViews();
     }
 
@@ -1284,7 +1383,6 @@
       const cal = getChallengeCalendarInfo();
       const lockNotice = document.getElementById('passportLockNotice');
 
-      // O'tib ketgan kunlarni tahrirlash taqiqlanadi
       if (cal.hasStarted && day < cal.activeDay) {
         if (lockNotice) {
           lockNotice.textContent = `🔒 ${day}-kun (${formatUzShortDate(getDateForDay(day))}) o‘tib ketgan — o‘tgan kunlarni tahrirlab bo‘lmaydi.`;
@@ -1504,10 +1602,12 @@
     }
 
     function buildCurrentUserRecord() {
+      const typedName = String(document.getElementById('inputFullName')?.value || '').trim();
       const displayName =
         (userProfile && String(userProfile.fullName || '').trim()) ||
-        (stampedDays.length > 0 || getUserTotalMinutesFromLog(dailyStudyLog) > 0
-          ? 'Joriy Ishtirokchi'
+        (typedName.length >= 2 ? typedName : '') ||
+        (stampedDays.length > 0 || getUserTotalMinutesFromLog(dailyStudyLog) > 0 || !document.getElementById('dashboardView')?.classList.contains('hidden')
+          ? 'Ishtirokchi'
           : '');
 
       if (!displayName) return null;
@@ -1535,19 +1635,47 @@
           list.unshift(currentRec);
         }
       }
+
       const typedName = String(document.getElementById('inputFullName')?.value || '').trim();
-      if (typedName.length >= 2 && !list.some(p => p && String(p.fullName || '').trim().toLowerCase() === typedName.toLowerCase())) {
-        list.unshift({
-          id: 'draft_' + typedName.toLowerCase().replace(/\s+/g, '_'),
-          fullName: typedName,
-          currentTotalMinutes: 60,
-          targetTotalMinutes: 180,
-          stampedDays: [...stampedDays],
-          dailyStudyLog: { ...dailyStudyLog },
-          lastUpdated: new Date().toISOString()
-        });
+      if (typedName.length >= 2) {
+        const draftId = currentRec?.id || ('draft_' + typedName.toLowerCase().replace(/\s+/g, '_'));
+        const existingDraftIdx = list.findIndex(p => p && (p.id === draftId || String(p.fullName || '').trim().toLowerCase() === typedName.toLowerCase()));
+        if (existingDraftIdx >= 0) {
+          list[existingDraftIdx] = {
+            ...list[existingDraftIdx],
+            fullName: typedName,
+            stampedDays: [...stampedDays],
+            dailyStudyLog: { ...dailyStudyLog },
+            lastUpdated: new Date().toISOString()
+          };
+        } else {
+          list.unshift({
+            id: draftId,
+            fullName: typedName,
+            currentTotalMinutes: userProfile?.currentTotalMinutes || 60,
+            targetTotalMinutes: userProfile?.targetTotalMinutes || 180,
+            stampedDays: [...stampedDays],
+            dailyStudyLog: { ...dailyStudyLog },
+            lastUpdated: new Date().toISOString()
+          });
+        }
       }
-      return list.filter(p => p && String(p.fullName || '').trim().length > 0);
+
+      const dedupedByName = new Map();
+      list.forEach(p => {
+        if (!p || !String(p.fullName || '').trim()) return;
+        const key = String(p.fullName || '').trim().toLowerCase();
+        const prev = dedupedByName.get(key);
+        if (!prev) {
+          dedupedByName.set(key, p);
+          return;
+        }
+        const prevTime = new Date(prev.lastUpdated || 0).getTime() || 0;
+        const curTime = new Date(p.lastUpdated || 0).getTime() || 0;
+        dedupedByName.set(key, curTime >= prevTime ? { ...prev, ...p } : { ...p, ...prev });
+      });
+
+      return Array.from(dedupedByName.values());
     }
 
     function syncCurrentUserToRegistry() {
@@ -1667,10 +1795,12 @@
       const modal = document.getElementById('adminModal');
       const lockBox = document.getElementById('adminLockBox');
       const contentBox = document.getElementById('adminContentBox');
+      const pinInput = document.getElementById('adminPinInput');
       const pinError = document.getElementById('adminPinError');
       if (!modal) return;
 
       if (pinError) pinError.classList.add('hidden');
+      if (pinInput) pinInput.value = '';
 
       if (isAdminUnlocked) {
         if (lockBox) lockBox.classList.add('hidden');
@@ -1683,6 +1813,9 @@
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (!isAdminUnlocked && pinInput) {
+        setTimeout(() => pinInput.focus(), 50);
+      }
     }
 
     function closeAdminModal() {
@@ -1695,14 +1828,17 @@
     function unlockAdminPanel() {
       const pinInput = document.getElementById('adminPinInput');
       const pinError = document.getElementById('adminPinError');
-      const entered = String(pinInput?.value || '').trim();
+      const lockBox = document.getElementById('adminLockBox');
+      const contentBox = document.getElementById('adminContentBox');
 
-      if (entered === getActiveAdminPin()) {
+      const enteredPin = String(pinInput?.value || '').trim();
+      const expectedPin = getActiveAdminPin();
+
+      if (enteredPin === expectedPin) {
         isAdminUnlocked = true;
-        if (pinInput) pinInput.value = '';
         if (pinError) pinError.classList.add('hidden');
-        document.getElementById('adminLockBox')?.classList.add('hidden');
-        document.getElementById('adminContentBox')?.classList.remove('hidden');
+        if (lockBox) lockBox.classList.add('hidden');
+        if (contentBox) contentBox.classList.remove('hidden');
         renderAdminDetailedBreakdown();
       } else {
         if (pinError) pinError.classList.remove('hidden');
@@ -1730,7 +1866,7 @@
       if (!box) return;
 
       const allParticipants = getAllParticipantsForDisplay();
-
+      const activeRegistryUrl = getActiveRegistryUrl();
       const participantsHtml =
         allParticipants.length === 0
           ? `<div class="rounded-2xl bg-[#061b12]/80 border border-amber-400/25 p-4 text-xs text-amber-100/75 text-center">Hali ishtirokchilar ma’lumoti mavjud emas.</div>`
@@ -1774,6 +1910,34 @@
               .join('');
 
       box.innerHTML = `
+        <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/30 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              Umumiy onlayn baza (barcha qurilmalar uchun)
+            </div>
+            <button type="button" onclick="refreshSharedRegistryFromCloud()"
+              class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-900 hover:bg-emerald-800 border border-amber-400/35 text-amber-200 cursor-pointer">
+              ↻ Bazani yangilash
+            </button>
+          </div>
+          <div id="adminRegistryConnectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 border border-amber-400/35 text-amber-200">
+            ⚪ Baza holati tekshirilmoqda...
+          </div>
+          <p class="text-[11px] text-amber-100/75">
+            Boshqa telefon yoki kompyuterdagi odamlar ham ro‘yxatda ko‘rinishi uchun ishlaydigan Firebase Realtime Database URL ulanishi kerak.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <input id="adminRegistryUrlInput" type="text" value="${escapeHtml(activeRegistryUrl)}"
+              placeholder="https://sizning-baza.firebaseio.com"
+              class="gold-input flex-1 min-w-[220px] rounded-xl px-3 py-2 text-xs" />
+            <button type="button" onclick="saveRegistryUrlFromAdmin()"
+              class="gold-btn px-4 py-2 rounded-xl text-xs cursor-pointer">
+              Bazani saqlash
+            </button>
+          </div>
+          <p id="adminRegistryUrlStatus" class="text-xs text-amber-100/70"></p>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/30 p-4 space-y-2.5">
             <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
@@ -1813,6 +1977,34 @@
       `;
     }
 
+    async function saveRegistryUrlFromAdmin() {
+      const input = document.getElementById('adminRegistryUrlInput');
+      const statusEl = document.getElementById('adminRegistryUrlStatus');
+      const badgeEl = document.getElementById('adminRegistryConnectionBadge');
+      const normalized = normalizeRegistryUrl(input?.value || '');
+      if (!statusEl) return;
+      if (!normalized) {
+        statusEl.className = 'text-xs font-semibold text-rose-300';
+        statusEl.textContent = 'To‘g‘ri baza manzilini kiriting.';
+        return;
+      }
+      localStorage.setItem(SHARED_REGISTRY_URL_KEY, normalized);
+      sharedRegistryBaseUrl = normalized;
+      await publishSharedRegistry();
+      await refreshSharedRegistryFromCloud();
+      const reachable = (await fetchExternalRegistry()).length > 0;
+      if (badgeEl) {
+        badgeEl.className = reachable
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 border border-emerald-400/40 text-emerald-200'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 border border-amber-400/35 text-amber-200';
+        badgeEl.textContent = reachable
+          ? '🟢 Umumiy onlayn baza faol (boshqa qurilmalar sinxronlanadi)'
+          : '🟡 Faqat shu qurilma / test baza (boshqa qurilma uchun haqiqiy Firebase URL kiriting)';
+      }
+      statusEl.className = 'text-xs font-semibold text-emerald-300';
+      statusEl.textContent = 'Umumiy baza manzili saqlandi va tekshirildi.';
+    }
+
     function openResetPassportModal() {
       const modal = document.getElementById('resetPassportModal');
       if (!modal) return;
@@ -1829,7 +2021,6 @@
 
     function confirmResetPassport() {
       const cal = getChallengeCalendarInfo();
-      // Faqat o'tib ketmagan (bugungi va kelgusi) muhrlar tozalanadi, o'tgan kunlar o'zgarmaydi
       if (cal.hasStarted) {
         stampedDays = stampedDays.filter(day => day < cal.activeDay);
       } else {
@@ -1852,7 +2043,7 @@
       renderCommunityOverview();
     }
 
-    function loadState() {
+    async function loadState() {
       try {
         adminPin = getActiveAdminPin();
         entryPassword = getActiveEntryPassword();
@@ -1890,8 +2081,15 @@
         console.warn('State load warning:', err);
       }
 
+      if (userProfile && userProfile.fullName) {
+        syncCurrentUserToRegistry();
+      }
       routeAfterEntryCheck();
-      refreshSharedRegistryFromCloud();
+      await refreshSharedRegistryFromCloud();
+      renderCommunityOverview();
+      if (isAdminUnlocked) {
+        renderAdminDetailedBreakdown();
+      }
     }
 
     window.verifyEntryPassword = verifyEntryPassword;
@@ -1910,6 +2108,8 @@
     window.unlockAdminPanel = unlockAdminPanel;
     window.changeAdminPinFromPanel = changeAdminPinFromPanel;
     window.handleAdminPinUpdate = handleAdminPinUpdate;
+    window.saveRegistryUrlFromAdmin = saveRegistryUrlFromAdmin;
+    window.refreshSharedRegistryFromCloud = refreshSharedRegistryFromCloud;
     window.openResetPassportModal = openResetPassportModal;
     window.closeResetPassportModal = closeResetPassportModal;
     window.confirmResetPassport = confirmResetPassport;
@@ -1918,10 +2118,45 @@
       try {
         lastKnownCalendarKey = getCurrentCalendarKey(new Date());
         loadState();
+        window.addEventListener('storage', (event) => {
+          if (
+            event.key === STORAGE_PARTICIPANTS_KEY ||
+            event.key === STORAGE_USER_KEY ||
+            event.key === STORAGE_STAMPED_KEY ||
+            event.key === STORAGE_STUDY_KEY
+          ) {
+            try {
+              if (event.key === STORAGE_PARTICIPANTS_KEY && event.newValue) {
+                const parsed = JSON.parse(event.newValue);
+                if (Array.isArray(parsed)) participantsRegistry = parsed;
+              }
+              if (event.key === STORAGE_USER_KEY && event.newValue) {
+                userProfile = JSON.parse(event.newValue);
+              }
+              if (event.key === STORAGE_STAMPED_KEY && event.newValue) {
+                const parsedStamped = JSON.parse(event.newValue);
+                if (Array.isArray(parsedStamped)) stampedDays = parsedStamped;
+              }
+              if (event.key === STORAGE_STUDY_KEY && event.newValue) {
+                const parsedStudy = JSON.parse(event.newValue);
+                if (parsedStudy && typeof parsedStudy === 'object') dailyStudyLog = parsedStudy;
+              }
+              renderHeaderStats();
+              renderPassportGrid();
+              renderDailyStudyHistory();
+              renderCommunityOverview();
+              if (isAdminUnlocked) renderAdminDetailedBreakdown();
+            } catch (syncErr) {
+              console.warn('Storage event sync warning:', syncErr);
+            }
+          }
+        });
+        sharedSyncTimer = setInterval(refreshSharedRegistryFromCloud, 8000);
         setInterval(checkAutoCalendarRollover, 30000);
         document.addEventListener('visibilitychange', () => {
           if (!document.hidden) {
             checkAutoCalendarRollover();
+            refreshSharedRegistryFromCloud();
           }
         });
       } catch (err) {
