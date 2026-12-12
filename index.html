@@ -597,6 +597,7 @@
     const STORAGE_PARTICIPANTS_KEY = 'safar02_participants_registry_v2';
     const STORAGE_ADMIN_PIN_KEY = 'safar02_admin_pin_v1';
     const STORAGE_ENTRY_PASSWORD_KEY = 'safar02_entry_password_v1';
+    const SHARED_ENTRY_PASSWORD_KEY = 'safar02_shared_entry_password_v1';
     const STORAGE_ENTRY_GRANTED_KEY = 'safar02_entry_granted_v1';
     const SHARED_REGISTRY_KEY = 'safar02_shared_participants_v2';
 
@@ -631,8 +632,89 @@
       return savedPass || DEFAULT_ENTRY_PASSWORD;
     }
 
+    async function publishSharedEntryPassword(passwordValue) {
+      const cleanedPass = String(passwordValue || '').trim();
+      if (!cleanedPass) return;
+      try {
+        localStorage.setItem(STORAGE_ENTRY_PASSWORD_KEY, cleanedPass);
+        entryPassword = cleanedPass;
+        const sharedApi = getSharedStorageApi();
+        if (sharedApi) {
+          await sharedApi.set(SHARED_ENTRY_PASSWORD_KEY, cleanedPass, true).catch(() => null);
+        }
+      } catch (err) {
+        console.warn('Shared entry password sync warning:', err);
+      }
+    }
+
+    async function refreshSharedEntryPasswordFromCloud() {
+      try {
+        const sharedApi = getSharedStorageApi();
+        if (!sharedApi) return;
+        const remoteRes = await sharedApi.get(SHARED_ENTRY_PASSWORD_KEY, true).catch(() => null);
+        const remotePass = String(remoteRes?.value || '').trim();
+        if (remotePass && remotePass.length >= 4) {
+          localStorage.setItem(STORAGE_ENTRY_PASSWORD_KEY, remotePass);
+          entryPassword = remotePass;
+        }
+      } catch (err) {
+        console.warn('Cloud entry password fetch warning:', err);
+      }
+    }
+
     function isEntryAccessGranted() {
       return localStorage.getItem(STORAGE_ENTRY_GRANTED_KEY) === 'true';
+    }
+
+    async function verifyEntryPassword() {
+      const inputEl = document.getElementById('entryPasswordInput');
+      const errorEl = document.getElementById('entryPasswordError');
+      const entered = String(inputEl?.value || '').trim();
+
+      await refreshSharedEntryPasswordFromCloud();
+      const expected = getActiveEntryPassword();
+
+      if (entered && entered === expected) {
+        isEntryGranted = true;
+        localStorage.setItem(STORAGE_ENTRY_GRANTED_KEY, 'true');
+        if (inputEl) inputEl.value = '';
+        if (errorEl) errorEl.classList.add('hidden');
+        routeAfterEntryCheck();
+      } else {
+        if (errorEl) errorEl.classList.remove('hidden');
+        inputEl?.focus();
+      }
+    }
+
+    async function changeEntryPasswordFromPanel() {
+      const newPassInput = document.getElementById('adminNewEntryPasswordInput');
+      const confirmPassInput = document.getElementById('adminConfirmEntryPasswordInput');
+      const statusEl = document.getElementById('adminEntryPasswordStatus');
+
+      const newPass = String(newPassInput?.value || '').trim();
+      const confirmPass = String(confirmPassInput?.value || '').trim();
+
+      if (!statusEl) return;
+
+      if (newPass.length < 4) {
+        statusEl.className = 'text-xs font-semibold text-rose-300';
+        statusEl.textContent = 'Yangi kirish paroli kamida 4 ta belgidan iborat bo‘lishi kerak.';
+        return;
+      }
+
+      if (newPass !== confirmPass) {
+        statusEl.className = 'text-xs font-semibold text-rose-300';
+        statusEl.textContent = 'Yangi kirish paroli va tasdiqlash paroli bir xil emas.';
+        return;
+      }
+
+      await publishSharedEntryPassword(newPass);
+
+      if (newPassInput) newPassInput.value = '';
+      if (confirmPassInput) confirmPassInput.value = '';
+
+      statusEl.className = 'text-xs font-semibold text-emerald-300';
+      statusEl.textContent = 'Platformaga kirish paroli umumiy xotiraga saqlandi. Boshqa qurilmalarda ham shu parol ishlaydi.';
     }
 
     function verifyEntryPassword() {
@@ -779,6 +861,7 @@
 
     async function refreshSharedRegistryFromCloud() {
       try {
+        await refreshSharedEntryPasswordFromCloud();
         const combined = await fetchRemoteParticipants();
         if (combined.length > 0) {
           participantsRegistry = mergeParticipantLists(participantsRegistry, combined);
