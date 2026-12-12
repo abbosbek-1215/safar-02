@@ -837,9 +837,85 @@
       localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(obj));
     }
 
+    function normalizePersonKey(fullName) {
+      return String(fullName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function mergeTwoParticipantRecords(primary, secondary) {
+      const pTime = Date.parse(primary.updatedAt || 0) || 0;
+      const sTime = Date.parse(secondary.updatedAt || 0) || 0;
+      const newer = sTime > pTime ? secondary : primary;
+      const older = sTime > pTime ? primary : secondary;
+
+      const mergedStudyMap = { ...(older.studyMap || {}) };
+      Object.entries(newer.studyMap || {}).forEach(([dayKey, val]) => {
+        if (!val) return;
+        const oldVal = mergedStudyMap[dayKey];
+        const newMins = Number(val.minutes) || 0;
+        const oldMins = oldVal ? (Number(oldVal.minutes) || 0) : 0;
+        if (!oldVal || newMins >= oldMins) {
+          mergedStudyMap[dayKey] = val;
+        }
+      });
+
+      const mergedStamped = Array.from(new Set([
+        ...(Array.isArray(older.stampedDays) ? older.stampedDays : []),
+        ...(Array.isArray(newer.stampedDays) ? newer.stampedDays : [])
+      ]));
+
+      return {
+        id: primary.id || secondary.id,
+        fullName: newer.fullName || older.fullName,
+        currentMinutes: newer.currentMinutes ?? older.currentMinutes ?? 60,
+        targetMinutes: newer.targetMinutes ?? older.targetMinutes ?? 180,
+        stampedDays: mergedStamped,
+        studyMap: mergedStudyMap,
+        updatedAt: newer.updatedAt || older.updatedAt || new Date().toISOString()
+      };
+    }
+
+    function deduplicateParticipantsList(rawList) {
+      const currentId = getDeviceParticipantId();
+      const byNameMap = new Map();
+
+      rawList.forEach((item) => {
+        if (!item || !item.fullName) return;
+        const nameKey = normalizePersonKey(item.fullName);
+        if (!nameKey) return;
+
+        if (!byNameMap.has(nameKey)) {
+          byNameMap.set(nameKey, { ...item });
+        } else {
+          const existing = byNameMap.get(nameKey);
+          const merged = mergeTwoParticipantRecords(existing, item);
+          // Agar birortasi joriy qurilmaning ID'siga tegishli bo'lsa, o'sha ID saqlanadi
+          if (item.id === currentId) {
+            merged.id = item.id;
+          }
+          byNameMap.set(nameKey, merged);
+        }
+      });
+
+      return Array.from(byNameMap.values());
+    }
+
     function getDeviceParticipantId() {
       const profile = getUserProfile();
       if (profile && profile.id) return profile.id;
+
+      const draftName = (document.getElementById('inputFullName')?.value || '').trim();
+      const registry = getParticipantsRegistry();
+      if (draftName) {
+        const targetKey = normalizePersonKey(draftName);
+        const existingMatch = Object.values(registry).find(
+          (p) => p && normalizePersonKey(p.fullName) === targetKey
+        );
+        if (existingMatch && existingMatch.id) {
+          localStorage.setItem('safar02_device_id_v1', existingMatch.id);
+          return existingMatch.id;
+        }
+      }
+
       let id = localStorage.getItem('safar02_device_id_v1');
       if (!id) {
         id = 'user_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
@@ -874,6 +950,15 @@
       if (!record) return null;
       const registry = getParticipantsRegistry();
       registry[record.id] = record;
+
+      // Bir xil ismli eski dublikat ID'larni lokal ro'yxatdan tozalaymiz
+      const targetKey = normalizePersonKey(record.fullName);
+      Object.keys(registry).forEach((k) => {
+        if (k !== record.id && normalizePersonKey(registry[k]?.fullName) === targetKey) {
+          delete registry[k];
+        }
+      });
+
       saveParticipantsRegistry(registry);
       return record;
     }
@@ -908,38 +993,41 @@
         if (!res.ok) return false;
 
         const remoteData = await res.json();
+        const combinedRaw = [];
+
         const localReg = getParticipantsRegistry();
-        const merged = { ...localReg };
+        Object.entries(localReg).forEach(([key, val]) => {
+          if (val && typeof val === 'object') combinedRaw.push({ id: val.id || key, ...val });
+        });
 
         if (remoteData && typeof remoteData === 'object') {
-          Object.entries(remoteData).forEach(([key, item]) => {
-            if (!item || typeof item !== 'object') return;
-            const id = item.id || key;
-            const existing = merged[id];
-            const remoteTime = Date.parse(item.updatedAt || 0) || 0;
-            const localTime = existing ? (Date.parse(existing.updatedAt || 0) || 0) : 0;
-
-            if (!existing || remoteTime >= localTime) {
-              merged[id] = {
-                id,
-                fullName: item.fullName || existing?.fullName || 'Ishtirokchi',
-                currentMinutes: item.currentMinutes ?? existing?.currentMinutes ?? 60,
-                targetMinutes: item.targetMinutes ?? existing?.targetMinutes ?? 180,
-                stampedDays: Array.isArray(item.stampedDays) ? item.stampedDays : (existing?.stampedDays || []),
-                studyMap: (item.studyMap && typeof item.studyMap === 'object') ? item.studyMap : (existing?.studyMap || {}),
-                updatedAt: item.updatedAt || new Date().toISOString()
-              };
-            }
+          Object.entries(remoteData).forEach(([key, val]) => {
+            if (val && typeof val === 'object') combinedRaw.push({ id: val.id || key, ...val });
           });
         }
 
+        const dedupedList = deduplicateParticipantsList(combinedRaw);
+        const mergedMap = {};
+        dedupedList.forEach((person) => {
+          mergedMap[person.id] = person;
+        });
+
         const myRecord = buildCurrentParticipantRecord();
-        if (myRecord && !remoteData?.[myRecord.id]) {
-          merged[myRecord.id] = myRecord;
-          await pushExternalRegistry(myRecord);
+        if (myRecord) {
+          const myKey = normalizePersonKey(myRecord.fullName);
+          const existingMine = dedupedList.find((p) => normalizePersonKey(p.fullName) === myKey);
+          if (!existingMine) {
+            mergedMap[myRecord.id] = myRecord;
+            await pushExternalRegistry(myRecord);
+          } else {
+            // Agar joriy foydalanuvchida ma'lumotlar bor bo'lsa, bazadagi yozuvni ham dolzarb holatga keltiramiz
+            const syncedMine = mergeTwoParticipantRecords(existingMine, myRecord);
+            syncedMine.id = existingMine.id;
+            mergedMap[syncedMine.id] = syncedMine;
+          }
         }
 
-        saveParticipantsRegistry(merged);
+        saveParticipantsRegistry(mergedMap);
         renderCommunityOverview();
         if (isAdminUnlocked) renderAdminDetailedBreakdown();
         return true;
@@ -1296,12 +1384,14 @@
 
     function getAllParticipantsList() {
       const registry = getParticipantsRegistry();
-      const list = Object.values(registry).filter((p) => p && p.fullName);
+      const rawList = Object.values(registry).filter((p) => p && p.fullName);
 
       const currentRecord = buildCurrentParticipantRecord();
-      if (currentRecord && !list.some((item) => item.id === currentRecord.id)) {
-        list.unshift(currentRecord);
+      if (currentRecord) {
+        rawList.unshift(currentRecord);
       }
+
+      const list = deduplicateParticipantsList(rawList);
 
       return list.sort((a, b) => {
         const aMins = Object.values(a.studyMap || {}).reduce((acc, v) => acc + (Number(v?.minutes) || 0), 0);
