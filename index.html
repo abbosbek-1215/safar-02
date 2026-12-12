@@ -687,6 +687,26 @@
     let isAdminUnlocked = false;
     let currentStep = 1;
     let sharedSyncTimer = null;
+    let lastKnownCalendarKey = '';
+
+    function getCurrentCalendarKey(dateObj = new Date()) {
+      return `${dateObj.getFullYear()}-${dateObj.getMonth()}-${dateObj.getDate()}`;
+    }
+
+    function checkAutoCalendarRollover() {
+      const nowKey = getCurrentCalendarKey(new Date());
+      if (!lastKnownCalendarKey) {
+        lastKnownCalendarKey = nowKey;
+        return;
+      }
+      if (nowKey !== lastKnownCalendarKey) {
+        lastKnownCalendarKey = nowKey;
+        renderHeaderStats();
+        renderPassportGrid();
+        updateYesterdayAndTodayStudyPanel();
+        renderDailyStudyHistory();
+      }
+    }
 
     function getActiveAdminPin() {
       const savedPin = String(localStorage.getItem(STORAGE_ADMIN_PIN_KEY) || '').trim();
@@ -1925,7 +1945,14 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       try {
+        lastKnownCalendarKey = getCurrentCalendarKey(new Date());
         loadState();
+        setInterval(checkAutoCalendarRollover, 30000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            checkAutoCalendarRollover();
+          }
+        });
       } catch (err) {
         console.error('Initialization error:', err);
       }
