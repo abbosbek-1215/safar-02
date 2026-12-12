@@ -231,7 +231,7 @@
         <label for="inputFullName" class="block text-sm font-bold text-amber-200">
           1-qadam: Ism va familiyangizni kiriting
         </label>
-        <input id="inputFullName" type="text" placeholder="Masalan: Abbosbek Karimov"
+        <input id="inputFullName" type="text" placeholder="Ism va familiyangiz"
           onkeydown="if (event.key === 'Enter') goToStep(2);"
           class="gold-input w-full rounded-2xl px-4 py-3.5 text-base" />
         <p id="step1Error" class="hidden text-xs text-rose-300 font-medium">
@@ -377,6 +377,36 @@
               class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-950/80 hover:bg-rose-950/70 border border-amber-400/25 text-amber-200 transition cursor-pointer">
               🔄 Tozalash
             </button>
+          </div>
+
+          <!-- PARVOZ PROGRESS CHIZIG'I (START 1-KUN -> FINISH 21-KUN) -->
+          <div class="rounded-2xl bg-[#061b12]/90 border border-amber-400/30 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-bold">
+              <span class="text-amber-200 flex items-center gap-1.5">
+                <span>🛫</span>
+                <span>START (1-KUN)</span>
+              </span>
+              <span id="flightProgressPercent" class="font-display text-sm sm:text-base font-black gold-text">
+                0%
+              </span>
+              <span class="text-amber-200 flex items-center gap-1.5">
+                <span>🛬</span>
+                <span>FINISH (21-KUN)</span>
+              </span>
+            </div>
+
+            <div class="relative pt-4 pb-1">
+              <div class="h-3 w-full rounded-full bg-emerald-950/90 border border-amber-400/25 overflow-hidden">
+                <div id="flightProgressFill"
+                  class="h-full rounded-full transition-all duration-300"
+                  style="width: 0%; background: linear-gradient(90deg, #d4af37 0%, #f5d77f 65%, #34d399 100%);"></div>
+              </div>
+              <div id="flightPlaneMarker"
+                class="absolute top-0 -translate-x-1/2 transition-all duration-300 text-xl sm:text-2xl select-none drop-shadow"
+                style="left: 0%;">
+                ✈️
+              </div>
+            </div>
           </div>
 
           <div id="passportGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
@@ -588,8 +618,8 @@
     const CHALLENGE_START_MONTH = 11; // Dekabr (0-indexli)
     const CHALLENGE_START_DAY = 14;
     const TOTAL_DAYS = 21;
-    const DEFAULT_ADMIN_PIN = '1215';
-    const DEFAULT_ENTRY_PASSWORD = String.fromCharCode(83, 65, 70, 65, 82, 49, 50, 49, 53);
+    const DEFAULT_ADMIN_PIN = '20070525';
+    const DEFAULT_ENTRY_PASSWORD = 'safar02';
 
     const STORAGE_USER_KEY = 'safar02_user_profile_v2';
     const STORAGE_STAMPED_KEY = 'safar02_stamped_days_v2';
@@ -919,7 +949,7 @@
         const daysUntilStart = Math.abs(diffDays);
         return {
           activeDay: 1,
-          badgeText: `Startgacha ${daysUntilStart} kun • 14-dekabr`
+          badgeText: `Startgacha ${daysUntilStart} kun qoldi • 14-dekabr`
         };
       }
 
@@ -1145,10 +1175,19 @@
       const stampedCount = stampedDays.length;
       const streak = getLongestStreak();
       const remaining = Math.max(0, TOTAL_DAYS - stampedCount);
+      const progressPct = Math.round((stampedCount / TOTAL_DAYS) * 100);
 
       document.getElementById('statStampedDays').textContent = stampedCount;
       document.getElementById('statLongestStreak').textContent = streak;
       document.getElementById('statRemainingDays').textContent = remaining;
+
+      const progressPctEl = document.getElementById('flightProgressPercent');
+      const progressFillEl = document.getElementById('flightProgressFill');
+      const planeMarkerEl = document.getElementById('flightPlaneMarker');
+
+      if (progressPctEl) progressPctEl.textContent = `${progressPct}%`;
+      if (progressFillEl) progressFillEl.style.width = `${progressPct}%`;
+      if (planeMarkerEl) planeMarkerEl.style.left = `${progressPct}%`;
     }
 
     function renderPassportGrid(justStampedDay = null) {
