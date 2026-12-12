@@ -1575,24 +1575,51 @@
       }, 0);
     }
 
-    function syncCurrentUserToRegistry() {
-      if (!userProfile || !userProfile.fullName) return;
+    function buildCurrentUserRecord() {
+      const displayName =
+        (userProfile && String(userProfile.fullName || '').trim()) ||
+        (stampedDays.length > 0 || getUserTotalMinutesFromLog(dailyStudyLog) > 0
+          ? 'Joriy Ishtirokchi'
+          : '');
 
-      const userId = userProfile.id || ('user_' + Date.now());
-      userProfile.id = userId;
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userProfile));
+      if (!displayName) return null;
 
-      const record = {
+      const userId = (userProfile && userProfile.id) || 'current_session_user';
+      return {
         id: userId,
-        fullName: userProfile.fullName,
-        currentTotalMinutes: userProfile.currentTotalMinutes || 60,
-        targetTotalMinutes: userProfile.targetTotalMinutes || 180,
+        fullName: displayName,
+        currentTotalMinutes: userProfile?.currentTotalMinutes || 60,
+        targetTotalMinutes: userProfile?.targetTotalMinutes || 180,
         stampedDays: [...stampedDays],
         dailyStudyLog: { ...dailyStudyLog },
         lastUpdated: new Date().toISOString()
       };
+    }
 
-      const existingIdx = participantsRegistry.findIndex(p => p.id === userId);
+    function getAllParticipantsForDisplay() {
+      const list = Array.isArray(participantsRegistry) ? [...participantsRegistry] : [];
+      const currentRec = buildCurrentUserRecord();
+      if (currentRec) {
+        const idx = list.findIndex(p => p && p.id === currentRec.id);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...currentRec };
+        } else {
+          list.unshift(currentRec);
+        }
+      }
+      return list.filter(p => p && String(p.fullName || '').trim().length > 0);
+    }
+
+    function syncCurrentUserToRegistry() {
+      const record = buildCurrentUserRecord();
+      if (!record) return;
+
+      if (userProfile) {
+        userProfile.id = record.id;
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userProfile));
+      }
+
+      const existingIdx = participantsRegistry.findIndex(p => p && p.id === record.id);
       if (existingIdx >= 0) {
         participantsRegistry[existingIdx] = record;
       } else {
@@ -1607,8 +1634,9 @@
       const totalEl = document.getElementById('headerTotalCount');
       const activeEl = document.getElementById('headerActiveCount');
 
-      const totalCount = participantsRegistry.length;
-      const activeCount = participantsRegistry.filter(p => {
+      const allParticipants = getAllParticipantsForDisplay();
+      const totalCount = allParticipants.length;
+      const activeCount = allParticipants.filter(p => {
         const stamped = Array.isArray(p.stampedDays) ? p.stampedDays.length : 0;
         const mins = getUserTotalMinutesFromLog(p.dailyStudyLog);
         return stamped > 0 || mins > 0;
@@ -1624,8 +1652,9 @@
       const listContainer = document.getElementById('communityListContainer');
       if (!modal || !summaryRow || !listContainer) return;
 
-      const totalCount = participantsRegistry.length;
-      const activeCount = participantsRegistry.filter(p => {
+      const allParticipants = getAllParticipantsForDisplay();
+      const totalCount = allParticipants.length;
+      const activeCount = allParticipants.filter(p => {
         const stamped = Array.isArray(p.stampedDays) ? p.stampedDays.length : 0;
         return stamped > 0 || getUserTotalMinutesFromLog(p.dailyStudyLog) > 0;
       }).length;
@@ -1641,14 +1670,14 @@
         </div>
       `;
 
-      if (participantsRegistry.length === 0) {
+      if (allParticipants.length === 0) {
         listContainer.innerHTML = `
           <div class="rounded-2xl bg-[#061b12]/80 border border-amber-400/20 p-4 text-xs text-amber-100/70 text-center">
             Hozircha ishtirokchilar ro‘yxati bo‘sh.
           </div>
         `;
       } else {
-        const sorted = [...participantsRegistry].sort((a, b) => {
+        const sorted = [...allParticipants].sort((a, b) => {
           const aDays = Array.isArray(a.stampedDays) ? a.stampedDays.length : 0;
           const bDays = Array.isArray(b.stampedDays) ? b.stampedDays.length : 0;
           if (bDays !== aDays) return bDays - aDays;
@@ -1760,10 +1789,12 @@
       const box = document.getElementById('adminContentBox');
       if (!box) return;
 
+      const allParticipants = getAllParticipantsForDisplay();
+
       const participantsHtml =
-        participantsRegistry.length === 0
+        allParticipants.length === 0
           ? `<div class="rounded-2xl bg-[#061b12]/80 border border-amber-400/25 p-4 text-xs text-amber-100/75 text-center">Hali ishtirokchilar ma’lumoti mavjud emas.</div>`
-          : participantsRegistry
+          : allParticipants
               .map(p => {
                 const stamped = Array.isArray(p.stampedDays) ? p.stampedDays : [];
                 const totalMins = getUserTotalMinutesFromLog(p.dailyStudyLog);
@@ -1835,7 +1866,7 @@
 
         <div class="space-y-3">
           <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-            Ishtirokchilarning kunma-kun natijalari (${participantsRegistry.length} kishi)
+            Ishtirokchilarning kunma-kun natijalari (${allParticipants.length} kishi)
           </div>
           ${participantsHtml}
         </div>
