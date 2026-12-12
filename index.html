@@ -683,7 +683,7 @@
     let participantsRegistry = [];
     let adminPin = DEFAULT_ADMIN_PIN;
     let entryPassword = DEFAULT_ENTRY_PASSWORD;
-    let isEntryGranted = false;
+    let isEntryGranted = true;
     let isAdminUnlocked = false;
     let currentStep = 1;
     let sharedSyncTimer = null;
@@ -759,7 +759,7 @@
     }
 
     function isEntryAccessGranted() {
-      return localStorage.getItem(STORAGE_ENTRY_GRANTED_KEY) === 'true';
+      return true;
     }
 
     async function verifyEntryPassword() {
@@ -810,57 +810,7 @@
       if (confirmPassInput) confirmPassInput.value = '';
 
       statusEl.className = 'text-xs font-semibold text-emerald-300';
-      statusEl.textContent = 'Platformaga kirish paroli umumiy xotiraga saqlandi. Boshqa qurilmalarda ham shu parol ishlaydi.';
-    }
-
-    function verifyEntryPassword() {
-      const inputEl = document.getElementById('entryPasswordInput');
-      const errorEl = document.getElementById('entryPasswordError');
-      const entered = String(inputEl?.value || '').trim();
-      const expected = getActiveEntryPassword();
-
-      if (entered && entered === expected) {
-        isEntryGranted = true;
-        localStorage.setItem(STORAGE_ENTRY_GRANTED_KEY, 'true');
-        if (inputEl) inputEl.value = '';
-        if (errorEl) errorEl.classList.add('hidden');
-        routeAfterEntryCheck();
-      } else {
-        if (errorEl) errorEl.classList.remove('hidden');
-        inputEl?.focus();
-      }
-    }
-
-    function changeEntryPasswordFromPanel() {
-      const newPassInput = document.getElementById('adminNewEntryPasswordInput');
-      const confirmPassInput = document.getElementById('adminConfirmEntryPasswordInput');
-      const statusEl = document.getElementById('adminEntryPasswordStatus');
-
-      const newPass = String(newPassInput?.value || '').trim();
-      const confirmPass = String(confirmPassInput?.value || '').trim();
-
-      if (!statusEl) return;
-
-      if (newPass.length < 4) {
-        statusEl.className = 'text-xs font-semibold text-rose-300';
-        statusEl.textContent = 'Yangi kirish paroli kamida 4 ta belgidan iborat bo‘lishi kerak.';
-        return;
-      }
-
-      if (newPass !== confirmPass) {
-        statusEl.className = 'text-xs font-semibold text-rose-300';
-        statusEl.textContent = 'Yangi kirish paroli va tasdiqlash paroli bir xil emas.';
-        return;
-      }
-
-      localStorage.setItem(STORAGE_ENTRY_PASSWORD_KEY, newPass);
-      entryPassword = newPass;
-
-      if (newPassInput) newPassInput.value = '';
-      if (confirmPassInput) confirmPassInput.value = '';
-
-      statusEl.className = 'text-xs font-semibold text-emerald-300';
-      statusEl.textContent = 'Platformaga kirish paroli saqlandi. Yangi tashrif buyuruvchilardan endi shu parol so‘raladi.';
+      statusEl.textContent = 'Platformaga kirish paroli saqlandi.';
     }
 
     function routeAfterEntryCheck() {
@@ -970,28 +920,6 @@
       } catch (err) {
         console.warn('Cloud refresh warning:', err);
       }
-    }
-
-    function saveFirebaseConfigFromAdmin() {
-      const input = document.getElementById('adminFirebaseUrlInput');
-      const statusEl = document.getElementById('adminFirebaseStatus');
-      const cleaned = normalizeFirebaseBaseUrl(input ? input.value : '');
-
-      if (cleaned) {
-        localStorage.setItem(STORAGE_FIREBASE_URL_KEY, cleaned);
-      } else {
-        localStorage.removeItem(STORAGE_FIREBASE_URL_KEY);
-      }
-
-      if (statusEl) {
-        statusEl.textContent = cleaned
-          ? `Ulandi: ${cleaned}`
-          : 'Firebase URL tozalandi (faqat brauzer/shared xotira ishlaydi).';
-      }
-
-      publishSharedRegistry().then(() => {
-        refreshSharedRegistryFromCloud();
-      });
     }
 
     function getDateForDay(dayNumber) {
@@ -1606,6 +1534,18 @@
         } else {
           list.unshift(currentRec);
         }
+      }
+      const typedName = String(document.getElementById('inputFullName')?.value || '').trim();
+      if (typedName.length >= 2 && !list.some(p => p && String(p.fullName || '').trim().toLowerCase() === typedName.toLowerCase())) {
+        list.unshift({
+          id: 'draft_' + typedName.toLowerCase().replace(/\s+/g, '_'),
+          fullName: typedName,
+          currentTotalMinutes: 60,
+          targetTotalMinutes: 180,
+          stampedDays: [...stampedDays],
+          dailyStudyLog: { ...dailyStudyLog },
+          lastUpdated: new Date().toISOString()
+        });
       }
       return list.filter(p => p && String(p.fullName || '').trim().length > 0);
     }
